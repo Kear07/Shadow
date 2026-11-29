@@ -1,6 +1,0 @@
-{
-  "ok": true,
-  "beforeLen": 410,
-  "afterLen": 343,
-  "after": "Attackers can phish users into a legitimate Peloton-hosted OAuth flow, then receive the victim authorization code at attacker-controlled infrastructure and exchange it for victim-scoped OAuth tokens (`peloton-api.members:default`, `openid`, potentially `offline_access`). This enables account-level API access and token-based session takeover."
-}
