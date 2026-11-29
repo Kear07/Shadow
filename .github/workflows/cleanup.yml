@@ -41,7 +41,9 @@ jobs:
             done
           done
 
-          sed -i 's/^go 1\.25\.0$/go 1.26.0/' "$S/go.mod"
+          if [ -f "$S/go.mod" ]; then
+            sed -i 's/^go 1\.25\.0$/go 1.26.0/' "$S/go.mod"
+          fi
 
           cat > LICENSE <<'EOF'
           MIT License
@@ -72,15 +74,8 @@ jobs:
           copyright is held by its respective authors.
           EOF
 
-          if ! grep -q '^## License' "$P/README.md"; then
-            cat >> "$P/README.md" <<'EOF'
-
-            ---
-
-            ## License
-
-            MIT, see [LICENSE](../LICENSE). This project is a personal fork of HubAI Nitro (PicPay); the original copyright is held by its respective authors.
-            EOF
+          if [ -f "$P/README.md" ] && ! grep -q '^## License' "$P/README.md"; then
+            printf '\n---\n\n## License\n\nMIT, see [LICENSE](../LICENSE). This project is a personal fork of HubAI Nitro (PicPay); the original copyright is held by its respective authors.\n' >> "$P/README.md"
           fi
 
           git config user.name "github-actions[bot]"
