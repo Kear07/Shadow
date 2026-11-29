@@ -38,3 +38,6 @@ shadow-beta.exe
 
 # Playwright MCP scratch artifacts
 .playwright-mcp/
+coverage/
+*.tsbuildinfo
+*.bak
