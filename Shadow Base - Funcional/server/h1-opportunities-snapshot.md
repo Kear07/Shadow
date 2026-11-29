@@ -1,0 +1,160 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e4]:
+    - banner [ref=e5]:
+      - generic [ref=e6]:
+        - link "Skip to main content >" [ref=e8] [cursor=pointer]:
+          - /url: "#main-content"
+        - generic [ref=e9]:
+          - link "Go back to homepage" [ref=e11] [cursor=pointer]:
+            - /url: /
+            - img "Hackerone logo" [ref=e12]
+          - generic [ref=e14]:
+            - link [ref=e17] [cursor=pointer]:
+              - /url: /opportunities/all
+              - img [ref=e18]:
+                - img [ref=e196]
+            - link [ref=e24] [cursor=pointer]:
+              - /url: /hacker_dashboard
+              - img [ref=e25]:
+                - img [ref=e199]
+            - link [ref=e31] [cursor=pointer]:
+              - /url: /bugs?subject=user
+              - img [ref=e32]:
+                - img [ref=e202]
+            - link [ref=e38] [cursor=pointer]:
+              - /url: /hacktivity/overview
+              - img [ref=e39]:
+                - img [ref=e205]
+            - link [ref=e45] [cursor=pointer]:
+              - /url: /leaderboard
+              - img [ref=e46]:
+                - img [ref=e208]
+            - link [ref=e52] [cursor=pointer]:
+              - /url: /directory/programs
+              - img [ref=e53]:
+                - img [ref=e211]
+            - link [ref=e59] [cursor=pointer]:
+              - /url: /hai/report_assistant?v2=1
+              - img [ref=e60]:
+                - img [ref=e214]
+      - generic [ref=e65]:
+        - generic [ref=e66]:
+          - generic [ref=e67]:
+            - button "Help" [ref=e68] [cursor=pointer]:
+              - img "Help" [ref=e69]:
+                - img "Help" [ref=e217]
+            - button "Notifications" [ref=e75] [cursor=pointer]:
+              - img "Notifications" [ref=e76]:
+                - img "Notifications" [ref=e220]
+          - button "kear_07" [ref=e81] [cursor=pointer]:
+            - generic "Profile" [ref=e82]:
+              - img "kear_07" [ref=e86]
+        - button "Hai Hai" [ref=e89] [cursor=pointer]:
+          - img "Hai" [ref=e90]:
+            - img "Hai" [ref=e223]
+          - generic [ref=e95]: Hai
+    - main [ref=e97]:
+      - generic [ref=e229]:
+        - tree [ref=e231]:
+          - button "collapse menu" [ref=e233] [cursor=pointer]:
+            - img "collapse menu" [ref=e234]:
+              - img "collapse menu" [ref=e236]
+          - generic [ref=e238]:
+            - treeitem "All programs" [selected] [ref=e239] [cursor=pointer]:
+              - generic "All programs" [ref=e240]
+            - treeitem "My programs" [ref=e241] [cursor=pointer]:
+              - generic "My programs" [ref=e242]
+            - treeitem "Bookmarks" [ref=e243] [cursor=pointer]:
+              - generic "Bookmarks" [ref=e244]
+            - treeitem "Pending Invitations" [ref=e245] [cursor=pointer]:
+              - generic "Pending Invitations" [ref=e246]
+            - treeitem "Collaboration" [ref=e247] [cursor=pointer]:
+              - generic "Collaboration" [ref=e248]
+        - generic [ref=e250]:
+          - generic [ref=e251]:
+            - generic [ref=e255]:
+              - generic [ref=e256]:
+                - paragraph [ref=e257]: Find the best opportunities for your skills and wallet
+                - heading "Opportunity Discovery" [level=1] [ref=e258]
+              - generic [ref=e262]:
+                - generic [ref=e263]
+                - generic [ref=e274]
+                - generic [ref=e293]
+                - generic [ref=e312]
+                - button "Search" [ref=e332] [cursor=pointer]
+            - generic [ref=e334]:
+              - generic [ref=e336]:
+                - strong [ref=e337]: Popular now
+                - link "BBP" [ref=e338] [cursor=pointer]:
+                  - /url: /opportunities/all/search?bbp=true
+                - link "Domain" [ref=e345] [cursor=pointer]:
+                  - /url: /opportunities/all/search?asset_types=URL
+                - link "Internet & Online Services" [ref=e352] [cursor=pointer]:
+                  - /url: /opportunities/all/search?industries=Internet%20%26%20Online%20Services
+                - link "Stripchat" [ref=e359] [cursor=pointer]:
+                  - /url: /opportunities/all/search?search=Stripchat
+              - generic [ref=e366]:
+                - generic [ref=e367]
+                - generic [ref=e376]
+              - generic [ref=e908]:
+                - generic [ref=e909]
+                - article [ref=e923]
+              - generic [ref=e1022]:
+                - generic [ref=e1023]
+                - generic [ref=e1029]
+              - generic [ref=e1454]:
+                - generic [ref=e1455]
+                - generic [ref=e1467]
+              - generic [ref=e1931]:
+                - generic [ref=e1933]: Assets you might be interested in
+                - generic [ref=e1934]
+              - generic [ref=e2039]:
+                - generic [ref=e2042]: Technologies you might be interested in
+                - generic [ref=e2043]
+              - generic [ref=e2116]:
+                - generic [ref=e2119]: More opportunities for you
+                - generic [ref=e2121]
+          - generic [ref=e2177]:
+            - generic [ref=e2178]: © HackerOne
+            - list [ref=e2179]:
+              - listitem [ref=e2180]:
+                - link "Opportunities" [ref=e2181] [cursor=pointer]:
+                  - /url: /opportunities/all
+              - listitem [ref=e2182]:
+                - link "Security" [ref=e2183] [cursor=pointer]:
+                  - /url: /security
+              - listitem [ref=e2184]:
+                - link "Leaderboard" [ref=e2185] [cursor=pointer]:
+                  - /url: /leaderboard
+              - listitem [ref=e2186]:
+                - link "Blog" [ref=e2187] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/blog
+              - listitem [ref=e2188]:
+                - link "Status" [ref=e2189] [cursor=pointer]:
+                  - /url: https://www.hackeronestatus.com/
+              - listitem [ref=e2190]:
+                - link "Docs" [ref=e2191] [cursor=pointer]:
+                  - /url: https://docs.hackerone.com
+              - listitem [ref=e2192]:
+                - link "Support" [ref=e2193] [cursor=pointer]:
+                  - /url: https://support.hackerone.com
+              - listitem [ref=e2194]:
+                - link "Disclosure Guidelines" [ref=e2195] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/disclosure-guidelines
+              - listitem [ref=e2196]:
+                - link "Press" [ref=e2197] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/press
+              - listitem [ref=e2198]:
+                - link "Privacy" [ref=e2199] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/privacy
+              - listitem [ref=e2200]:
+                - link "Terms" [ref=e2201] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/terms
+              - listitem [ref=e2202]:
+                - link "X" [ref=e2203] [cursor=pointer]:
+                  - /url: https://x.com/hacker0x01
+  - iframe [ref=e2205]:
+    
+  - generic:
+    - tooltip "Opportunities":
+      - generic: Opportunities

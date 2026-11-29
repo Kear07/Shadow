@@ -1,0 +1,9 @@
+node_modules/
+.cache/
+.next/
+.vite/
+dist/
+build/
+.env
+.env.local
+*.log

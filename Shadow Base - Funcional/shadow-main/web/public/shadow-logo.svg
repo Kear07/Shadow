@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<svg width="160" height="36" viewBox="0 0 160 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="shadowGrad" x1="0" y1="18" x2="36" y2="18" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#a855f7"/>
+      <stop offset="1" stop-color="#7c3aed"/>
+    </linearGradient>
+  </defs>
+  <!-- Diamond icon -->
+  <path d="M18 3 L33 18 L18 33 L3 18 Z" fill="url(#shadowGrad)" opacity="0.9"/>
+  <path d="M18 8 L28 18 L18 28 L8 18 Z" fill="none" stroke="white" stroke-width="1" opacity="0.3"/>
+  <!-- Shadow text -->
+  <text x="42" y="25" font-family="Inter, system-ui, sans-serif" font-weight="700" font-size="22" fill="#e2e8f0" letter-spacing="2">SHADOW</text>
+</svg>

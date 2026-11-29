@@ -1,0 +1,11 @@
+{
+  "titleLen": 110,
+  "vulnLen": 2201,
+  "impactLen": 410,
+  "submitDisabled": false,
+  "draftDisabled": false,
+  "submitText": "Submit Report",
+  "draftText": "Create Draft",
+  "selectedAsset": [],
+  "errors": []
+}

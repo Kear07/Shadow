@@ -1,0 +1,40 @@
+{
+  "hasCheckbox": true,
+  "checked": true,
+  "buttonsBefore": [
+    {
+      "text": "Create Draft",
+      "disabled": false
+    },
+    {
+      "text": "Submit Report",
+      "disabled": false
+    },
+    {
+      "text": "Cancel",
+      "disabled": false
+    },
+    {
+      "text": "Submit report anyway",
+      "disabled": true
+    }
+  ],
+  "buttonsAfter": [
+    {
+      "text": "Create Draft",
+      "disabled": false
+    },
+    {
+      "text": "Submit Report",
+      "disabled": false
+    },
+    {
+      "text": "Cancel",
+      "disabled": false
+    },
+    {
+      "text": "Submit report anyway",
+      "disabled": true
+    }
+  ]
+}

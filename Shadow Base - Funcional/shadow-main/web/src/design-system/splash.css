@@ -1,0 +1,22 @@
+/* ── Splash screen styles (shared by layout.tsx SSR splash + page.tsx React splash) ── */
+@keyframes splash-text-shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+.initial-splash-phrase,
+.splash-phrase-shimmer {
+  background: linear-gradient(90deg, #52525b 0%, #52525b 40%, #a1a1aa 50%, #52525b 60%, #52525b 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: splash-text-shimmer 3s ease-in-out infinite;
+}
+.shadow-glow {
+  box-shadow: 0 0 30px rgba(220, 38, 38, 0.15), 0 0 60px rgba(220, 38, 38, 0.05);
+}
+.splash-progress-bar {
+  background: linear-gradient(90deg, #dc2626 0%, #991b1b 50%, #dc2626 100%);
+  background-size: 200% 100%;
+  animation: splash-text-shimmer 2s ease-in-out infinite;
+}

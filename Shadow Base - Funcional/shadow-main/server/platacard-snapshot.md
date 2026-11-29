@@ -1,0 +1,463 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e3]:
+    - banner [ref=e4]:
+      - generic [ref=e460]:
+        - link [ref=e461] [cursor=pointer]:
+          - /url: /es
+          - img [ref=e462]
+        - generic [ref=e470]:
+          - link "Obtener" [ref=e471] [cursor=pointer]:
+            - /url: "\n\n/es/card/credit\n"
+            - generic [ref=e472]: Obtener
+          - button "Open menu" [ref=e474] [cursor=pointer]
+    - generic [ref=e7]:
+      - document [ref=e479]
+      - generic [ref=e13]:
+        - generic [ref=e15]:
+          - time [ref=e17]:
+            - img "timer icon" [ref=e18]
+            - generic [ref=e19]: 10h 15m 38s
+          - generic [ref=e21]:
+            - heading "La tarjeta de crédito de Banco Plata" [level=1] [ref=e22]:
+              - paragraph
+              - paragraph [ref=e480]: La tarjeta de crédito de Banco Plata
+            - generic [ref=e24]:
+              - paragraph
+              - paragraph [ref=e481]:
+                - text: Solicítala antes del 25 de abril sin anualidad y obtén hasta $200,000 la línea de crédito
+                - link "T&C" [ref=e482] [cursor=pointer]:
+                  - /url: https://prime.platacard.mx/file-service/static/terms_and_conditions_early_bird_plata_card_sin_anualidades.pdf
+                  - superscript [ref=e483]: T&C
+          - link "Obtener tarjeta" [ref=e29] [cursor=pointer]:
+            - /url: "\n/es/card/credit\n"
+            - generic [ref=e30]: Obtener tarjeta
+        - generic [ref=e32]:
+          - paragraph
+          - paragraph [ref=e484]:
+            - text: Si continúas navegando, estás aceptando nuestra
+            - link "Política de uso de cookies" [ref=e485] [cursor=pointer]:
+              - /url: /privacy
+          - paragraph
+    - list [ref=e36]:
+      - listitem [ref=e37]:
+        - generic [ref=e39]:
+          - img "text icon" [ref=e41]
+          - generic [ref=e42]:
+            - paragraph [ref=e486]: Sin anualidades
+            - generic [ref=e45]:
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph [ref=e487]: Promoción válida hasta el
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph [ref=e488]: 25 de abril
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph
+      - listitem [ref=e48]:
+        - generic [ref=e50]:
+          - img "text icon" [ref=e52]
+          - generic [ref=e53]:
+            - generic [ref=e54]:
+              - paragraph
+              - paragraph [ref=e489]: Hasta $200,000
+              - paragraph
+              - paragraph
+            - paragraph [ref=e490]: Usa tu tarjeta, paga a tiempo y tu línea de crédito podría aumentar
+      - listitem [ref=e58]:
+        - generic [ref=e60]:
+          - img "text icon" [ref=e62]
+          - generic [ref=e63]:
+            - paragraph [ref=e491]: 2 meses sin intereses
+            - generic [ref=e66]:
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph [ref=e492]: La única tarjeta de crédito que te da hasta 2 meses para pagar
+              - paragraph
+              - paragraph
+              - paragraph
+      - listitem [ref=e68]:
+        - generic [ref=e70]:
+          - img "text icon" [ref=e72]
+          - generic [ref=e73]:
+            - paragraph [ref=e493]: Un día de entrega
+            - paragraph [ref=e494]: Solicítala y recíbela al día siguiente
+    - generic [ref=e78]:
+      - document [ref=e495]
+      - generic [ref=e84]:
+        - heading "15%" [level=2] [ref=e85]
+        - generic [ref=e87]:
+          - generic [ref=e89]:
+            - heading "De cashback en dinero real" [level=2] [ref=e90]:
+              - paragraph
+              - paragraph [ref=e496]: De cashback
+              - paragraph [ref=e497]: en dinero real
+              - paragraph
+            - paragraph [ref=e498]: Elige hasta 4 categorías al mes para ganar hasta 15% de reembolso en tu tarjeta por cada compra
+          - link "Obtener tarjeta" [ref=e96] [cursor=pointer]:
+            - /url: "\n/es/card/credit\n"
+            - generic [ref=e97]: Obtener tarjeta
+    - img "Animation" [ref=e107]
+    - generic [ref=e111]:
+      - generic [ref=e499]:
+        - generic [ref=e501]:
+          - heading "Meses sin intereses" [level=2] [ref=e502]:
+            - paragraph [ref=e503]:
+              - text: Meses
+              - text: sin intereses
+          - generic [ref=e504]:
+            - paragraph
+            - paragraph [ref=e505]: Con Plata Crédito, elige qué operaciones deseas diferir a meses sin intereses
+            - paragraph
+        - generic [ref=e506]:
+          - generic [ref=e508]:
+            - generic [ref=e512]: "1"
+            - generic [ref=e513]:
+              - generic [ref=e514]:
+                - paragraph
+                - paragraph [ref=e515]: Haz una compra desde $10
+                - paragraph
+              - paragraph [ref=e517]: Aplica en todas las tiendas, incluyendo compras en línea y en el extranjero
+          - generic [ref=e519]:
+            - generic [ref=e523]: "2"
+            - generic [ref=e524]:
+              - paragraph [ref=e526]: Difiere tus operaciones en la app
+              - paragraph [ref=e528]: Elige las condiciones de tus pagos desde 3 hasta 12 meses sin intereses
+          - generic [ref=e530]:
+            - generic [ref=e534]: "3"
+            - generic [ref=e535]:
+              - paragraph [ref=e537]: Paga cada mes y ve el avance
+              - paragraph [ref=e539]: Paga tu mensualidad y fácilmente consulta el avance de tus pagos en la app
+      - document [ref=e543]
+    - generic [ref=e158]:
+      - generic [ref=e161]:
+        - heading "Una app simplemente maravillosa" [level=2] [ref=e162]:
+          - paragraph
+          - paragraph [ref=e544]:
+            - text: Una app
+            - text: simplemente maravillosa
+          - paragraph
+        - generic [ref=e164]:
+          - paragraph
+          - paragraph [ref=e545]:
+            - text: Accede a la mejor experiencia financiera y
+            - text: maneja tus finanzas como nunca antes lo habías hecho
+          - paragraph
+      - generic [ref=e167]:
+        - button "Pagos" [ref=e168] [cursor=pointer]:
+          - generic [ref=e546]: Pagos
+        - button "Tarjeta" [ref=e170] [cursor=pointer]:
+          - generic [ref=e547]: Tarjeta
+      - generic [ref=e172]:
+        - generic [ref=e175]:
+          - document [ref=e176]
+          - button [ref=e178] [cursor=pointer]:
+            - img [ref=e179]
+        - link "Conoce más" [ref=e202] [cursor=pointer]:
+          - /url: /es/app
+          - generic [ref=e203]: Conoce más
+    - generic [ref=e205]:
+      - img "Image" [ref=e209]
+      - generic [ref=e210]:
+        - img [ref=e213]
+        - generic [ref=e221]:
+          - generic [ref=e223]:
+            - heading "Más rápido y seguro con Apple Pay" [level=4] [ref=e224]:
+              - paragraph
+              - paragraph [ref=e548]: Más rápido y seguro con Apple Pay
+              - paragraph
+            - generic [ref=e226]:
+              - paragraph
+              - paragraph
+              - paragraph [ref=e549]: Paga con tu Plata Crédito usando Apple Pay en tiendas, en línea y en aplicaciones
+              - paragraph
+              - paragraph
+          - link "Conoce más" [ref=e229] [cursor=pointer]:
+            - /url: /es/apple-pay
+            - generic [ref=e230]: Conoce más
+    - generic [ref=e231]:
+      - generic [ref=e232]:
+        - heading "Transparencia en todo momento" [level=2] [ref=e233]:
+          - paragraph [ref=e550]:
+            - text: Transparencia
+            - text: en todo momento
+          - paragraph
+          - paragraph
+        - generic [ref=e235]:
+          - paragraph
+          - paragraph [ref=e551]: Conoce más de Tarjeta de Crédito
+          - paragraph
+      - list [ref=e238]:
+        - listitem [ref=e239]:
+          - link "Plata Crédito Contrato de apertura de crédito" [ref=e240] [cursor=pointer]:
+            - /url: https://prime.platacard.mx/file-service/static/eula/contract.pdf
+            - generic [ref=e241]:
+              - heading "Plata Crédito" [level=3] [ref=e242]:
+                - paragraph
+                - paragraph
+                - paragraph [ref=e552]: Plata Crédito
+                - paragraph
+                - paragraph
+              - generic [ref=e244]: Contrato de apertura de crédito
+            - img [ref=e246]
+        - listitem [ref=e248]:
+          - link "Folleto informativo Consulta CAT1, comisiones y términos generales" [ref=e249] [cursor=pointer]:
+            - /url: https://prime.platacard.mx/file-service/static/eula/booklet.pdf
+            - generic [ref=e250]:
+              - heading "Folleto informativo" [level=3] [ref=e251]
+              - paragraph [ref=e553]:
+                - text: Consulta CAT
+                - superscript [ref=e554]: "1"
+                - text: ", comisiones y términos generales"
+            - img [ref=e256]
+        - listitem [ref=e258]:
+          - link "T&C de Cashback Paga por transferencia o con efectivo" [ref=e259] [cursor=pointer]:
+            - /url: https://prime.platacard.mx/file-service/static/cashback_conditions_public.pdf
+            - generic [ref=e260]:
+              - heading "T&C de Cashback" [level=3] [ref=e261]
+              - generic [ref=e262]: Paga por transferencia o con efectivo
+            - img [ref=e264]
+        - listitem [ref=e266]:
+          - link "FAQ Aprende cómo funciona Plata Crédito y sus beneficios" [ref=e267] [cursor=pointer]:
+            - /url: /es/faq
+            - generic [ref=e268]:
+              - heading "FAQ" [level=3] [ref=e269]:
+                - paragraph [ref=e555]: FAQ
+              - paragraph [ref=e556]: Aprende cómo funciona Plata Crédito y sus beneficios
+            - img [ref=e274]
+    - generic [ref=e279]:
+      - generic [ref=e557]:
+        - heading "Escudo de Plata" [level=2] [ref=e560]:
+          - paragraph [ref=e561]:
+            - generic [ref=e562]:
+              - text: Escudo
+              - text: de Plata
+        - generic [ref=e563]:
+          - generic [ref=e566]:
+            - generic [ref=e567]:
+              - paragraph
+              - heading [level=3]
+              - heading "Protección 24/7" [level=3] [ref=e568]
+              - paragraph
+            - generic [ref=e569]:
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph [ref=e570]: Tu dinero e información están seguros con nuestra tecnología anti-fraude, para que siempre estés tranquilo
+              - paragraph
+              - paragraph
+              - paragraph
+          - generic [ref=e573]:
+            - generic [ref=e574]:
+              - paragraph
+              - heading [level=3]
+              - heading "Certificado Mastercard ®" [level=3] [ref=e575]
+              - paragraph
+            - generic [ref=e576]:
+              - paragraph
+              - paragraph [ref=e577]: Formamos porte de una de las compañías más grandes en la industria de pagos
+              - paragraph
+          - generic [ref=e580]:
+            - generic [ref=e581]:
+              - paragraph
+              - heading [level=3]
+              - heading "Compras seguras" [level=3] [ref=e582]
+              - paragraph
+            - generic [ref=e583]:
+              - paragraph
+              - paragraph
+              - paragraph
+              - paragraph [ref=e584]: Plata Crédito está aquí para ayudarte y brindarte un mejor servicio con cualquier problema que tengas
+              - paragraph
+              - paragraph
+              - paragraph
+        - link "Conoce más" [ref=e586] [cursor=pointer]:
+          - /url: /es/security
+          - generic [ref=e587]: Conoce más
+      - document [ref=e591]
+    - contentinfo [ref=e315]:
+      - generic [ref=e316]:
+        - img [ref=e318]
+        - generic [ref=e326]:
+          - navigation [ref=e327]:
+            - list [ref=e328]:
+              - link "Tarjeta de Crédito" [ref=e329] [cursor=pointer]:
+                - /url: /es
+                - generic [ref=e330]: Tarjeta de Crédito
+              - link "Apple Pay" [ref=e331] [cursor=pointer]:
+                - /url: /apple-pay
+                - generic [ref=e332]: Apple Pay
+              - link "Productos Básicos" [ref=e333] [cursor=pointer]:
+                - /url: /es/basic-products
+                - generic [ref=e334]: Productos Básicos
+              - link "Plata Cuenta" [ref=e335] [cursor=pointer]:
+                - /url: /es/cuenta
+                - generic [ref=e336]: Plata Cuenta
+              - link "FAQ" [ref=e337] [cursor=pointer]:
+                - /url: /es/faq
+                - generic [ref=e338]: FAQ
+              - link "Documentos legales" [ref=e339] [cursor=pointer]:
+                - /url: /es/legal
+                - generic [ref=e340]: Documentos legales
+              - link "App" [ref=e341] [cursor=pointer]:
+                - /url: /es/app
+                - generic [ref=e342]: App
+              - link "UNE" [ref=e343] [cursor=pointer]:
+                - /url: /es/security?modal=une
+                - generic [ref=e344]: UNE
+              - link "Empleos" [ref=e345] [cursor=pointer]:
+                - /url: https://careers.bancoplata.mx/es
+                - generic [ref=e346]: Empleos
+              - link "Seguridad" [ref=e347] [cursor=pointer]:
+                - /url: /es/security
+                - generic [ref=e348]: Seguridad
+              - link "Condusef" [ref=e349] [cursor=pointer]:
+                - /url: /es/security?modal=condusef
+                - generic [ref=e350]: Condusef
+              - link "IPAB" [ref=e351] [cursor=pointer]:
+                - /url: /es/ipab
+                - generic [ref=e352]: IPAB
+          - generic [ref=e355]:
+            - link [ref=e356] [cursor=pointer]:
+              - /url: https://apps.apple.com/us/app/plata-сard/id6443932656
+              - generic [ref=e357]:
+                - img [ref=e359]
+                - img [ref=e363]
+            - link [ref=e372] [cursor=pointer]:
+              - /url: https://play.google.com/store/apps/details?id=dif.tech.plata
+              - generic [ref=e373]:
+                - img [ref=e375]
+                - img [ref=e381]
+            - link [ref=e383] [cursor=pointer]:
+              - /url: https://appgallery.huawei.com/app/C107730311
+              - generic [ref=e384]:
+                - img [ref=e386]
+                - img [ref=e391]
+        - generic [ref=e393]:
+          - generic [ref=e395]:
+            - generic [ref=e396]:
+              - generic [ref=e397]:
+                - generic [ref=e398]:
+                  - generic [ref=e399]:
+                    - link "+52 55 9990 8880" [ref=e400] [cursor=pointer]:
+                      - /url: tel:+52 55 9990 8880
+                      - generic [ref=e401]: +52 55 9990 8880
+                    - generic [ref=e402]: ","
+                  - link "+52 55 2579 0079" [ref=e404] [cursor=pointer]:
+                    - /url: tel:+52 55 2579 0079
+                    - generic [ref=e405]: +52 55 2579 0079
+                - link "ayuda@bancoplata.mx" [ref=e407] [cursor=pointer]:
+                  - /url: mailto:ayuda@bancoplata.mx
+                  - generic [ref=e408]: ayuda@bancoplata.mx
+              - generic [ref=e409]: Banco Plata, S.A., Institución de Banca Múltiple, Mariano Escobedo 476, Piso 1, Col. Anzures, Alc. Miguel Hidalgo, CDMX, C.P. 11590
+            - generic [ref=e410]:
+              - generic [ref=e411]:
+                - link [ref=e412] [cursor=pointer]:
+                  - /url: https://www.instagram.com/bancoplata
+                  - img [ref=e414]
+                - link [ref=e416] [cursor=pointer]:
+                  - /url: https://x.com/bancoplatamx
+                  - img [ref=e418]
+                - link [ref=e420] [cursor=pointer]:
+                  - /url: https://www.facebook.com/bancoplatamx
+                  - img [ref=e422]
+                - link [ref=e424] [cursor=pointer]:
+                  - /url: https://www.tiktok.com/@platacard
+                  - img [ref=e426]
+                - link [ref=e428] [cursor=pointer]:
+                  - /url: https://www.youtube.com/@banco_plata
+                  - img [ref=e430]
+                - link [ref=e432] [cursor=pointer]:
+                  - /url: https://www.linkedin.com/company/bancoplatamx/
+                  - img [ref=e434]
+              - generic [ref=e436]:
+                - generic [ref=e437]: Copyright © 2026
+                - link "English" [ref=e439] [cursor=pointer]:
+                  - /url: /en
+                  - img [ref=e441]
+                  - generic [ref=e443]: English
+          - list [ref=e445]:
+            - listitem [ref=e446]:
+              - link "Términos y condiciones" [ref=e447] [cursor=pointer]:
+                - /url: https://prime.platacard.mx/file-service/static/eula/terms.pdf
+                - generic [ref=e448]: Términos y condiciones
+            - listitem [ref=e449]:
+              - link "Consulta los costos y comisiones de nuestros productos" [ref=e450] [cursor=pointer]:
+                - /url: /es/legal
+                - generic [ref=e451]: Consulta los costos y comisiones de nuestros productos
+            - listitem [ref=e452]:
+              - link "Contratos y formularios" [ref=e453] [cursor=pointer]:
+                - /url: /es/legal#WsDocumentsBlock-xoxons
+                - generic [ref=e454]: Contratos y formularios
+        - list [ref=e456]:
+          - listitem [ref=e457]:
+            - paragraph
+            - paragraph [ref=e592]: CAT promedio 164.2% sin IVA
+            - paragraph
+  - generic:
+    - region "Notifications Alt+T"
+    - generic:
+      - navigation:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - generic:
+                  - generic:
+                    - img
+              - generic:
+                - generic:
+                  - img
+              - generic:
+                - generic:
+                  - heading [level=3]:
+                    - paragraph: Plata Cuenta
+                  - img
+                - paragraph:
+                  - paragraph: Tarjeta de débito gratuita con un 12% anual sobre tu saldo.
+                - link:
+                  - /url: /es/card/cuenta
+                  - generic: Obtener Plata Cuenta
+            - list:
+              - listitem:
+                - generic:
+                  - generic:
+                    - generic:
+                      - img
+                  - generic:
+                    - generic:
+                      - heading [level=3]:
+                        - paragraph: Tarjeta de Crédito
+                      - img
+                    - paragraph:
+                      - paragraph: Con un límite de crédito de hasta $200,000 y un cashback de hasta el 15%
+                    - link:
+                      - /url: /es/card/credit
+                      - generic: Obtener
+            - list:
+              - listitem:
+                - link:
+                  - /url: /es/security
+                  - img
+                  - generic: Seguridad
+              - listitem:
+                - link:
+                  - /url: /es/faq
+                  - img
+                  - generic: FAQ
+              - listitem:
+                - link:
+                  - /url: /es/legal
+                  - img
+                  - generic: Documentos legales
+          - link:
+            - /url: /en
+            - generic:
+              - img
+            - generic: English
+  - alert [ref=e593]

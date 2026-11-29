@@ -1,0 +1,191 @@
+- generic [active] [ref=e1]:
+  - generic [ref=e5]:
+    - banner [ref=e6]:
+      - generic [ref=e7]:
+        - link "Skip to main content >" [ref=e9] [cursor=pointer]:
+          - /url: "#main-content"
+        - generic [ref=e10]:
+          - link "Go back to homepage" [ref=e12] [cursor=pointer]:
+            - /url: /
+            - img "Hackerone logo" [ref=e13]
+          - generic [ref=e15]:
+            - link [ref=e18] [cursor=pointer]:
+              - /url: /opportunities/all
+              - img [ref=e19]:
+                - img [ref=e1035]
+            - link [ref=e25] [cursor=pointer]:
+              - /url: /hacker_dashboard
+              - img [ref=e26]:
+                - img [ref=e1038]
+            - link [ref=e32] [cursor=pointer]:
+              - /url: /bugs?subject=user
+              - img [ref=e33]:
+                - img [ref=e1041]
+            - link [ref=e39] [cursor=pointer]:
+              - /url: /hacktivity/overview
+              - img [ref=e40]:
+                - img [ref=e1044]
+            - link [ref=e46] [cursor=pointer]:
+              - /url: /leaderboard
+              - img [ref=e47]:
+                - img [ref=e1047]
+            - link [ref=e53] [cursor=pointer]:
+              - /url: /directory/programs
+              - img [ref=e54]:
+                - img [ref=e1050]
+            - link [ref=e60] [cursor=pointer]:
+              - /url: /hai/report_assistant?v2=1
+              - img [ref=e61]:
+                - img [ref=e1053]
+      - generic [ref=e66]:
+        - generic [ref=e67]:
+          - generic [ref=e68]:
+            - button "Help" [ref=e69] [cursor=pointer]:
+              - img "Help" [ref=e70]:
+                - img "Help" [ref=e1056]
+            - button "Notifications" [ref=e76] [cursor=pointer]:
+              - img "Notifications" [ref=e77]:
+                - img "Notifications" [ref=e1059]
+          - button "kear_07" [ref=e82] [cursor=pointer]:
+            - generic "Profile" [ref=e83]:
+              - img "kear_07" [ref=e87]
+        - button "Hai Hai" [ref=e90] [cursor=pointer]:
+          - img "Hai" [ref=e91]:
+            - img "Hai" [ref=e1062]
+          - generic [ref=e96]: Hai
+    - main [ref=e98]:
+      - generic [ref=e583]:
+        - tree [ref=e585]:
+          - button "collapse menu" [ref=e587] [cursor=pointer]:
+            - img "collapse menu" [ref=e588]:
+              - img "collapse menu" [ref=e1066]
+          - generic [ref=e593]:
+            - treeitem "Security page" [expanded] [ref=e594] [cursor=pointer]:
+              - generic [ref=e596]: Security page
+            - group [ref=e597]:
+              - treeitem "Program guidelines" [ref=e598] [cursor=pointer]:
+                - generic "Program guidelines" [ref=e599]
+              - treeitem "Scope" [ref=e600] [cursor=pointer]:
+                - generic "Scope" [ref=e601]
+              - treeitem "Hacktivity" [ref=e602] [cursor=pointer]:
+                - generic "Hacktivity" [ref=e603]
+              - treeitem "Thanks" [ref=e604] [cursor=pointer]:
+                - generic "Thanks" [ref=e605]
+              - treeitem "Updates" [ref=e606] [cursor=pointer]:
+                - generic "Updates" [ref=e607]
+              - treeitem "Safe harbor" [ref=e608] [cursor=pointer]:
+                - generic "Safe harbor" [ref=e609]
+        - generic [ref=e610]:
+          - generic [ref=e1068]:
+            - generic [ref=e1071]:
+              - heading "Submit Vulnerability Report" [level=2] [ref=e1072]
+              - generic [ref=e1074]:
+                - generic [ref=e1082]:
+                  - text: You're about to submit a report to Peloton. Provide as much information as possible about the potential issue you have discovered. The more information you provide, the quicker Peloton will be able to validate the issue. If you haven't yet, please remember to review our
+                  - link "Security Page" [ref=e1083] [cursor=pointer]:
+                    - /url: /peloton
+                  - text: .
+                - generic [ref=e1084]:
+                  - generic [ref=e1087]: "1"
+                  - generic [ref=e1090]:
+                    - generic [ref=e1091]
+                    - generic [ref=e1095]
+                - generic [ref=e1172]:
+                  - generic [ref=e1175]: "2"
+                  - generic [ref=e1178]:
+                    - generic [ref=e1179]
+                    - generic [ref=e1183]
+                - generic [ref=e9251]:
+                  - generic [ref=e9254]: "3"
+                  - generic [ref=e9257]:
+                    - generic [ref=e9258]
+                    - generic [ref=e9261]
+                - generic [ref=e9532]:
+                  - generic [ref=e9535]: "4"
+                  - generic [ref=e9538]:
+                    - generic [ref=e9539]
+                    - generic [ref=e9543]
+                - generic [ref=e9604]:
+                  - heading "Review and Submit your report" [level=3] [ref=e9606]
+                  - generic [ref=e9609]: Please review your report details before submitting your report as editing after report submission is not possible.
+                  - generic [ref=e9611]:
+                    - generic [ref=e9612]: "Description:"
+                    - generic [ref=e9613]
+                  - generic [ref=e9628]:
+                    - text: By clicking 'Submit Report', you agree to our
+                    - link "Terms and Conditions" [ref=e9629] [cursor=pointer]:
+                      - /url: https://www.hackerone.com/terms/finder
+                    - text: and acknowledge that you have read our
+                    - link "Code of Conduct" [ref=e9630] [cursor=pointer]:
+                      - /url: https://www.hackerone.com/policies/code-of-conduct
+                    - text: ","
+                    - link "Privacy Policy" [ref=e9631] [cursor=pointer]:
+                      - /url: https://www.hackerone.com/privacy
+                    - text: and
+                    - link "Disclosure Guidelines" [ref=e9632] [cursor=pointer]:
+                      - /url: https://www.hackerone.com/disclosure-guidelines
+                    - text: .
+                  - generic [ref=e9635]:
+                    - button "Create Draft" [disabled]
+                    - button "Submit Report" [disabled]
+            - generic [ref=e9639]:
+              - button "Expand sidebar" [ref=e9640] [cursor=pointer]:
+                - img "Expand sidebar" [ref=e9641]:
+                  - img "Expand sidebar" [ref=e9643]
+              - generic [ref=e9645]:
+                - img "peloton" [ref=e9649]
+                - button "Program action menu" [ref=e9651] [cursor=pointer]:
+                  - img [ref=e9652]:
+                    - img [ref=e9654]
+                - generic [ref=e9660] [cursor=pointer]: 100%
+                - generic [ref=e9661]:
+                  - button "Submit with hai" [ref=e9664] [cursor=pointer]:
+                    - img "Submit with hai" [ref=e9665]
+                  - link "upload" [ref=e9672] [cursor=pointer]:
+                    - /url: /peloton/reports/new?type=team&report_type=vulnerability
+                    - img "upload" [ref=e9673]
+          - generic [ref=e1006]:
+            - generic [ref=e1007]: © HackerOne
+            - list [ref=e1008]:
+              - listitem [ref=e1009]:
+                - link "Opportunities" [ref=e1010] [cursor=pointer]:
+                  - /url: /opportunities/all
+              - listitem [ref=e1011]:
+                - link "Security" [ref=e1012] [cursor=pointer]:
+                  - /url: /security
+              - listitem [ref=e1013]:
+                - link "Leaderboard" [ref=e1014] [cursor=pointer]:
+                  - /url: /leaderboard
+              - listitem [ref=e1015]:
+                - link "Blog" [ref=e1016] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/blog
+              - listitem [ref=e1017]:
+                - link "Status" [ref=e1018] [cursor=pointer]:
+                  - /url: https://www.hackeronestatus.com/
+              - listitem [ref=e1019]:
+                - link "Docs" [ref=e1020] [cursor=pointer]:
+                  - /url: https://docs.hackerone.com
+              - listitem [ref=e1021]:
+                - link "Support" [ref=e1022] [cursor=pointer]:
+                  - /url: https://support.hackerone.com
+              - listitem [ref=e1023]:
+                - link "Disclosure Guidelines" [ref=e1024] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/disclosure-guidelines
+              - listitem [ref=e1025]:
+                - link "Press" [ref=e1026] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/press
+              - listitem [ref=e1027]:
+                - link "Privacy" [ref=e1028] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/privacy
+              - listitem [ref=e1029]:
+                - link "Terms" [ref=e1030] [cursor=pointer]:
+                  - /url: https://www.hackerone.com/terms
+              - listitem [ref=e1031]:
+                - link "X" [ref=e1032] [cursor=pointer]:
+                  - /url: https://x.com/hacker0x01
+                  - img "X" [ref=e1033]
+  - iframe [ref=e551]:
+    
+  - generic:
+    - tooltip "Submit without Report Assistant":
+      - generic: Submit without Report Assistant

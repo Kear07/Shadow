@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shadow Monitor</title>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'SF Mono','Menlo','Monaco','Consolas',monospace; background: #0d1117; color: #c9d1d9; height: 100vh; display: flex; flex-direction: column; font-size: 13px; }
+
+  /* ── header ────────────────────────────────────────── */
+  header { background: #161b22; padding: 10px 20px; display: flex; align-items: center; gap: 14px; border-bottom: 1px solid #30363d; flex-shrink: 0; }
+  header h1 { font-size: 15px; color: #58a6ff; font-weight: 600; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+  .badge.ok { background: #0d3520; color: #3fb950; }
+  .badge.err { background: #3d1a1a; color: #f85149; }
+  .badge.warn { background: #3d2e00; color: #d29922; }
+  header .spacer { flex: 1; }
+  header button { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 4px 12px; border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px; }
+  header button:hover { background: #30363d; border-color: #484f58; }
+  #eventCount { font-size: 11px; color: #484f58; }
+
+  /* ── toolbar ───────────────────────────────────────── */
+  .toolbar { background: #161b22; padding: 8px 20px; display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #30363d; flex-shrink: 0; flex-wrap: wrap; }
+  .filter-btn { background: #21262d; border: 1px solid #30363d; color: #8b949e; padding: 3px 10px; border-radius: 4px; cursor: pointer; font-family: inherit; font-size: 11px; transition: all .15s; }
+  .filter-btn:hover { color: #c9d1d9; border-color: #484f58; }
+  .filter-btn.active { color: #f0f6fc; border-color: #58a6ff; background: #0d2240; }
+  .filter-btn.active.f-http { border-color: #58a6ff; background: #0d2240; }
+  .filter-btn.active.f-sse { border-color: #3fb950; background: #0d3520; }
+  .filter-btn.active.f-err { border-color: #f85149; background: #3d1a1a; }
+  .search-box { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 4px 10px; border-radius: 6px; font-family: inherit; font-size: 12px; width: 220px; }
+  .search-box::placeholder { color: #484f58; }
+  .search-box:focus { outline: none; border-color: #58a6ff; }
+  .toolbar .spacer { flex: 1; }
+
+  /* ── timeline ──────────────────────────────────────── */
+  .timeline { flex: 1; overflow-y: auto; padding: 8px 0; }
+  .timeline::-webkit-scrollbar { width: 8px; }
+  .timeline::-webkit-scrollbar-track { background: #0d1117; }
+  .timeline::-webkit-scrollbar-thumb { background: #30363d; border-radius: 4px; }
+  .timeline::-webkit-scrollbar-thumb:hover { background: #484f58; }
+
+  /* ── entry ─────────────────────────────────────────── */
+  .entry { padding: 6px 20px; border-bottom: 1px solid #21262d; transition: background .1s; }
+  .entry:hover { background: #161b22; }
+  .entry-head { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .entry-head .ts { color: #484f58; font-size: 11px; min-width: 90px; }
+  .entry-head .arrow { color: #30363d; font-size: 12px; width: 14px; text-align: center; transition: transform .15s; }
+  .entry.expanded .entry-head .arrow { transform: rotate(90deg); }
+  .entry-head .icon { font-size: 12px; width: 18px; text-align: center; }
+  .entry-head .method { font-weight: 600; font-size: 11px; padding: 1px 5px; border-radius: 3px; min-width: 42px; text-align: center; }
+  .method.GET { color: #58a6ff; background: #0d2240; }
+  .method.POST { color: #3fb950; background: #0d3520; }
+  .method.PUT { color: #d29922; background: #3d2e00; }
+  .method.PATCH { color: #d29922; background: #3d2e00; }
+  .method.DELETE { color: #f85149; background: #3d1a1a; }
+  .entry-head .path { color: #c9d1d9; }
+  .entry-head .status { font-size: 11px; padding: 1px 5px; border-radius: 3px; }
+  .status.s2 { color: #3fb950; background: #0d3520; }
+  .status.s3 { color: #d29922; background: #3d2e00; }
+  .status.s4 { color: #d29922; background: #3d2e00; }
+  .status.s5 { color: #f85149; background: #3d1a1a; }
+  .entry-head .dur { color: #484f58; font-size: 11px; }
+  .entry-head .evt-type { font-weight: 600; font-size: 12px; }
+  .evt-type.t-text { color: #58a6ff; }
+  .evt-type.t-tool { color: #bc8cff; }
+  .evt-type.t-reasoning { color: #d2a8ff; }
+  .evt-type.t-session { color: #8b949e; }
+  .evt-type.t-error { color: #f85149; }
+  .evt-type.t-question { color: #d29922; }
+  .evt-type.t-message { color: #79c0ff; }
+  .evt-type.t-other { color: #8b949e; }
+  .entry-head .summary { color: #8b949e; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+
+  /* ── detail panel ──────────────────────────────────── */
+  .entry-detail { display: none; padding: 8px 0 4px 130px; }
+  .entry.expanded .entry-detail { display: block; }
+  .detail-section { margin-bottom: 6px; }
+  .detail-label { color: #484f58; font-size: 11px; margin-bottom: 2px; display: flex; align-items: center; gap: 6px; }
+  .detail-label .copy-btn { background: none; border: none; color: #484f58; cursor: pointer; font-size: 10px; padding: 1px 4px; border-radius: 3px; }
+  .detail-label .copy-btn:hover { color: #c9d1d9; background: #21262d; }
+  .detail-body { background: #161b22; border: 1px solid #21262d; border-radius: 6px; padding: 8px 12px; font-size: 12px; color: #c9d1d9; white-space: pre-wrap; word-break: break-all; max-height: 300px; overflow-y: auto; line-height: 1.5; }
+  .detail-body::-webkit-scrollbar { width: 6px; }
+  .detail-body::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+
+  /* ── scroll anchor ─────────────────────────────────── */
+  .scroll-anchor { padding: 0; height: 0; }
+  #scrollNotice { display: none; position: fixed; bottom: 20px; right: 20px; background: #58a6ff; color: #0d1117; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 600; font-family: inherit; border: none; box-shadow: 0 4px 12px rgba(0,0,0,.4); z-index: 10; }
+  #scrollNotice:hover { background: #79c0ff; }
+
+  /* ── empty state ───────────────────────────────────── */
+  .empty-state { display: flex; align-items: center; justify-content: center; height: 100%; color: #484f58; font-size: 14px; flex-direction: column; gap: 8px; }
+  .empty-state .wolf { font-size: 40px; opacity: .3; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Shadow Monitor</h1>
+  <span id="sseStatus" class="badge err">disconnected</span>
+  <span id="eventCount">0 events</span>
+  <span class="spacer"></span>
+  <button onclick="clearTimeline()">Clear</button>
+  <button onclick="toggleAutoScroll()" id="scrollToggle">Auto-scroll: ON</button>
+</header>
+
+<div class="toolbar">
+  <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">All</button>
+  <button class="filter-btn f-http active" data-filter="http" onclick="setFilter('http',this)">HTTP</button>
+  <button class="filter-btn f-sse active" data-filter="sse" onclick="setFilter('sse',this)">SSE</button>
+  <button class="filter-btn f-err active" data-filter="err" onclick="setFilter('err',this)">Errors</button>
+  <span class="spacer"></span>
+  <input class="search-box" id="searchBox" type="text" placeholder="Filter by path, type, body..." oninput="applyFilters()">
+</div>
+
+<div class="timeline" id="timeline">
+  <div class="empty-state" id="emptyState">
+    <div class="wolf">&#x1F43A;</div>
+    <div>Waiting for events...</div>
+    <div style="font-size:12px">Send a message in the Electron app or use the debug UI at /</div>
+  </div>
+</div>
+
+<button id="scrollNotice" onclick="resumeAutoScroll()">New events below</button>
+
+<script>
+const BASE = location.origin;
+let autoScroll = true;
+let eventCounter = 0;
+let filters = { all: true, http: true, sse: true, err: true };
+let searchQuery = '';
+let sseAbort = null;
+
+// ── SSE connection ─────────────────────────────────────────
+function connectSSE() {
+  if (sseAbort) sseAbort.abort();
+  sseAbort = new AbortController();
+  doConnect(sseAbort);
+}
+
+async function doConnect(ctrl) {
+  const el = document.getElementById('sseStatus');
+  try {
+    el.textContent = 'connecting...';
+    el.className = 'badge warn';
+    const res = await fetch(BASE + '/event', {
+      headers: { 'Accept': 'text/event-stream' },
+      signal: ctrl.signal,
+    });
+    if (!res.ok || !res.body) throw new Error('HTTP ' + res.status);
+    el.textContent = 'connected';
+    el.className = 'badge ok';
+
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let buffer = '';
+
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      buffer += decoder.decode(value, { stream: true });
+      const chunks = buffer.split('\n\n');
+      buffer = chunks.pop() || '';
+      for (const chunk of chunks) {
+        const dataLine = chunk.split('\n').find(l => l.startsWith('data: '));
+        if (!dataLine) continue;
+        try { handleEvent(JSON.parse(dataLine.slice(6))); } catch {}
+      }
+    }
+    // Stream ended — reconnect
+    if (!ctrl.signal.aborted) {
+      el.textContent = 'reconnecting...';
+      el.className = 'badge warn';
+      setTimeout(() => doConnect(ctrl), 1000);
+    }
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    el.textContent = 'disconnected';
+    el.className = 'badge err';
+    if (!ctrl.signal.aborted) setTimeout(() => doConnect(ctrl), 3000);
+  }
+}
+
+// ── Event handler ──────────────────────────────────────────
+function handleEvent(event) {
+  const type = event.type;
+  const props = event.properties || {};
+
+  // Hide empty state
+  const empty = document.getElementById('emptyState');
+  if (empty) empty.style.display = 'none';
+
+  if (type === 'debug.http') {
+    addHTTPEntry(props);
+  } else {
+    addSSEEntry(type, props);
+  }
+
+  eventCounter++;
+  document.getElementById('eventCount').textContent = eventCounter + ' events';
+}
+
+// ── HTTP entry ─────────────────────────────────────────────
+function addHTTPEntry(p) {
+  const ts = fmtTime(p.timestamp);
+  const statusClass = 's' + String(p.status).charAt(0);
+  const isError = p.status >= 400;
+  const categories = ['http'];
+  if (isError) categories.push('err');
+
+  const el = document.createElement('div');
+  el.className = 'entry';
+  el.dataset.categories = categories.join(',');
+  el.dataset.searchable = [p.method, p.path, p.query, p.requestBody, p.responseBody, p.status].join(' ').toLowerCase();
+
+  const durStr = p.durationMs < 1 ? '<1ms' : p.durationMs < 1000 ? Math.round(p.durationMs) + 'ms' : (p.durationMs / 1000).toFixed(1) + 's';
+
+  el.innerHTML = `
+    <div class="entry-head" onclick="toggleExpand(this.parentElement)">
+      <span class="ts">${esc(ts)}</span>
+      <span class="arrow">&#9654;</span>
+      <span class="icon">${isError ? '&#x26A0;' : '&#x27A1;'}</span>
+      <span class="method ${esc(p.method)}">${esc(p.method)}</span>
+      <span class="path">${esc(p.path)}${p.query ? '?' + esc(p.query) : ''}</span>
+      <span class="status ${statusClass}">${p.status}</span>
+      <span class="dur">${esc(durStr)}</span>
+      <span class="summary">${fmtSize(p.requestSize)} req / ${fmtSize(p.responseSize)} resp</span>
+    </div>
+    <div class="entry-detail">
+      ${p.requestBody ? `<div class="detail-section">
+        <div class="detail-label">Request Body ${p.truncatedReq ? '(truncated)' : ''} <button class="copy-btn" onclick="copyText(this)" data-copy="${escAttr(p.requestBody)}">copy</button></div>
+        <div class="detail-body">${fmtJSON(p.requestBody)}</div>
+      </div>` : ''}
+      ${p.responseBody ? `<div class="detail-section">
+        <div class="detail-label">Response Body ${p.truncatedResp ? '(truncated)' : ''} <button class="copy-btn" onclick="copyText(this)" data-copy="${escAttr(p.responseBody)}">copy</button></div>
+        <div class="detail-body">${fmtJSON(p.responseBody)}</div>
+      </div>` : ''}
+    </div>
+  `;
+
+  appendEntry(el);
+}
+
+// ── SSE entry ──────────────────────────────────────────────
+function addSSEEntry(type, props) {
+  const ts = fmtTime(Date.now());
+  const { icon, typeClass, typeName, summary } = classifySSE(type, props);
+  const isError = type === 'error';
+  const categories = ['sse'];
+  if (isError) categories.push('err');
+
+  const el = document.createElement('div');
+  el.className = 'entry';
+  el.dataset.categories = categories.join(',');
+  el.dataset.searchable = [type, typeName, summary, JSON.stringify(props)].join(' ').toLowerCase();
+
+  el.innerHTML = `
+    <div class="entry-head" onclick="toggleExpand(this.parentElement)">
+      <span class="ts">${esc(ts)}</span>
+      <span class="arrow">&#9654;</span>
+      <span class="icon">${icon}</span>
+      <span class="evt-type ${typeClass}">${esc(typeName)}</span>
+      <span class="summary">${esc(summary)}</span>
+    </div>
+    <div class="entry-detail">
+      <div class="detail-section">
+        <div class="detail-label">Properties <button class="copy-btn" onclick="copyText(this)" data-copy="${escAttr(JSON.stringify(props, null, 2))}">copy</button></div>
+        <div class="detail-body">${esc(JSON.stringify(props, null, 2))}</div>
+      </div>
+    </div>
+  `;
+
+  appendEntry(el);
+}
+
+// ── SSE classification ─────────────────────────────────────
+function classifySSE(type, props) {
+  const part = props.part || {};
+  let icon = '&#x26A1;', typeClass = 't-other', typeName = type, summary = '';
+
+  if (type === 'message.part.updated') {
+    const ptype = part.type || '?';
+    if (ptype === 'text') {
+      icon = '&#x1F4AC;';
+      typeClass = 't-text';
+      typeName = 'text';
+      const delta = props.delta || part.text || '';
+      summary = delta.length > 120 ? delta.substring(0, 120) + '...' : delta;
+    } else if (ptype === 'tool') {
+      icon = '&#x1F527;';
+      typeClass = 't-tool';
+      const state = part.state || {};
+      typeName = 'tool: ' + (part.tool || '?');
+      summary = '[' + (state.status || '?') + ']';
+      if (state.title) summary += ' ' + state.title;
+      else if (state.input) {
+        const inp = typeof state.input === 'string' ? state.input : JSON.stringify(state.input);
+        summary += ' ' + (inp.length > 80 ? inp.substring(0, 80) + '...' : inp);
+      }
+    } else if (ptype === 'reasoning') {
+      icon = '&#x1F9E0;';
+      typeClass = 't-reasoning';
+      typeName = 'reasoning';
+      const delta = props.delta || part.text || '';
+      summary = delta.length > 120 ? delta.substring(0, 120) + '...' : delta;
+    } else if (ptype === 'step-start') {
+      icon = '&#x25B6;';
+      typeClass = 't-session';
+      typeName = 'step-start';
+    } else if (ptype === 'step-finish') {
+      icon = '&#x23F9;';
+      typeClass = 't-session';
+      typeName = 'step-finish';
+      summary = part.reason || '';
+    }
+  } else if (type === 'message.updated') {
+    icon = '&#x1F4E8;';
+    typeClass = 't-message';
+    typeName = 'message';
+    const info = props.info || {};
+    summary = info.role || '';
+    if (info.finish) summary += ' finish=' + info.finish;
+    if (info.tokens) {
+      const t = info.tokens;
+      summary += ` (${t.input || 0} in / ${t.output || 0} out)`;
+    }
+  } else if (type === 'session.busy') {
+    icon = '&#x23F3;';
+    typeClass = 't-session';
+    typeName = 'session.busy';
+    summary = shortID(props.sessionID);
+  } else if (type === 'session.idle') {
+    icon = '&#x2705;';
+    typeClass = 't-session';
+    typeName = 'session.idle';
+    summary = shortID(props.sessionID);
+  } else if (type === 'session.compacted') {
+    icon = '&#x1F4E6;';
+    typeClass = 't-session';
+    typeName = 'compacted';
+    summary = `${props.summaryLength || 0} chars, was ${props.originalTokens || 0} tokens`;
+  } else if (type === 'error') {
+    icon = '&#x274C;';
+    typeClass = 't-error';
+    typeName = 'ERROR';
+    summary = props.error || JSON.stringify(props);
+  } else if (type === 'question.asked') {
+    icon = '&#x2753;';
+    typeClass = 't-question';
+    typeName = 'question';
+    const qs = props.questions || [];
+    summary = qs.length > 0 ? qs[0].question || '' : '';
+  } else if (type === 'permission.asked') {
+    icon = '&#x1F512;';
+    typeClass = 't-question';
+    typeName = 'permission';
+    summary = (props.tool || '') + ': ' + (typeof props.input === 'string' ? props.input : JSON.stringify(props.input || '')).substring(0, 100);
+  } else if (type.startsWith('plan.')) {
+    icon = '&#x1F4CB;';
+    typeClass = 't-other';
+  }
+
+  return { icon, typeClass, typeName, summary };
+}
+
+// ── DOM helpers ────────────────────────────────────────────
+function appendEntry(el) {
+  const tl = document.getElementById('timeline');
+  tl.appendChild(el);
+
+  // Limit entries in DOM
+  while (tl.children.length > 501) { // 500 + empty state
+    const first = tl.children[0];
+    if (first.id === 'emptyState') continue;
+    tl.removeChild(first);
+  }
+
+  applyEntryFilter(el);
+
+  if (autoScroll) {
+    el.scrollIntoView({ block: 'end', behavior: 'auto' });
+  } else {
+    document.getElementById('scrollNotice').style.display = 'block';
+  }
+}
+
+function toggleExpand(entry) {
+  entry.classList.toggle('expanded');
+}
+
+function clearTimeline() {
+  const tl = document.getElementById('timeline');
+  tl.innerHTML = '';
+  eventCounter = 0;
+  document.getElementById('eventCount').textContent = '0 events';
+  const empty = document.getElementById('emptyState') || document.createElement('div');
+  empty.id = 'emptyState';
+  empty.className = 'empty-state';
+  empty.innerHTML = '<div class="ghost">&#x1F480;</div><div>Waiting for events...</div><div style="font-size:12px">Timeline cleared</div>';
+  empty.style.display = '';
+  tl.appendChild(empty);
+}
+
+// ── Filters ────────────────────────────────────────────────
+function setFilter(key, btn) {
+  if (key === 'all') {
+    // Toggle all on/off
+    const allActive = btn.classList.contains('active');
+    filters = { all: !allActive, http: !allActive, sse: !allActive, err: !allActive };
+    document.querySelectorAll('.filter-btn').forEach(b => {
+      b.classList.toggle('active', !allActive);
+    });
+  } else {
+    filters[key] = !filters[key];
+    btn.classList.toggle('active', filters[key]);
+    // Sync "all" button
+    const allBtn = document.querySelector('[data-filter="all"]');
+    if (filters.http && filters.sse && filters.err) {
+      filters.all = true;
+      allBtn.classList.add('active');
+    } else {
+      filters.all = false;
+      allBtn.classList.remove('active');
+    }
+  }
+  applyFilters();
+}
+
+function applyFilters() {
+  searchQuery = document.getElementById('searchBox').value.toLowerCase();
+  document.querySelectorAll('.entry').forEach(applyEntryFilter);
+}
+
+function applyEntryFilter(el) {
+  const cats = (el.dataset.categories || '').split(',');
+  let visible = false;
+  for (const c of cats) {
+    if (filters[c]) { visible = true; break; }
+  }
+  // Search filter
+  if (visible && searchQuery) {
+    visible = (el.dataset.searchable || '').includes(searchQuery);
+  }
+  el.style.display = visible ? '' : 'none';
+}
+
+// ── Auto-scroll ────────────────────────────────────────────
+function toggleAutoScroll() {
+  autoScroll = !autoScroll;
+  document.getElementById('scrollToggle').textContent = 'Auto-scroll: ' + (autoScroll ? 'ON' : 'OFF');
+  if (autoScroll) {
+    document.getElementById('scrollNotice').style.display = 'none';
+    const tl = document.getElementById('timeline');
+    tl.lastElementChild?.scrollIntoView({ block: 'end' });
+  }
+}
+
+function resumeAutoScroll() {
+  autoScroll = true;
+  document.getElementById('scrollToggle').textContent = 'Auto-scroll: ON';
+  document.getElementById('scrollNotice').style.display = 'none';
+  const tl = document.getElementById('timeline');
+  tl.lastElementChild?.scrollIntoView({ block: 'end' });
+}
+
+// Pause auto-scroll on manual scroll up
+document.addEventListener('DOMContentLoaded', () => {
+  const tl = document.getElementById('timeline');
+  let scrollTimeout;
+  tl.addEventListener('scroll', () => {
+    clearTimeout(scrollTimeout);
+    scrollTimeout = setTimeout(() => {
+      const atBottom = tl.scrollHeight - tl.scrollTop - tl.clientHeight < 80;
+      if (!atBottom && autoScroll) {
+        autoScroll = false;
+        document.getElementById('scrollToggle').textContent = 'Auto-scroll: OFF';
+      } else if (atBottom && !autoScroll) {
+        autoScroll = true;
+        document.getElementById('scrollToggle').textContent = 'Auto-scroll: ON';
+        document.getElementById('scrollNotice').style.display = 'none';
+      }
+    }, 50);
+  });
+  connectSSE();
+});
+
+// ── Utilities ──────────────────────────────────────────────
+function fmtTime(ms) {
+  const d = new Date(ms);
+  return d.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' })
+    + '.' + String(d.getMilliseconds()).padStart(3, '0');
+}
+
+function shortID(id) {
+  return id ? id.substring(0, 8) + '...' : '';
+}
+
+function fmtSize(bytes) {
+  if (!bytes || bytes === 0) return '0B';
+  if (bytes < 1024) return bytes + 'B';
+  return (bytes / 1024).toFixed(1) + 'KB';
+}
+
+function fmtJSON(str) {
+  if (!str) return '';
+  try {
+    const obj = JSON.parse(str);
+    return esc(JSON.stringify(obj, null, 2));
+  } catch {
+    return esc(str);
+  }
+}
+
+function esc(s) {
+  if (!s) return '';
+  const d = document.createElement('div');
+  d.textContent = String(s);
+  return d.innerHTML;
+}
+
+function escAttr(s) {
+  return (s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function copyText(btn) {
+  const text = btn.dataset.copy || '';
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = 'copied!';
+    setTimeout(() => btn.textContent = orig, 1200);
+  });
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+/* ── Reduced motion — respeitar preferência do usuário ── */
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .animate-message-enter,
+  .animate-message-enter-user,
+  .processing-pill-enter,
+  .processing-pill-exit,
+  .tool-status-enter,
+  .animate-chat-area-enter,
+  .thinking-orb-centered,
+  .thinking-ring,
+  .thinking-ring-2,
+  .thinking-label-appear,
+  .streaming-bubble-grow,
+  .animate-expand-down,
+  .animate-bounce-subtle,
+  .animate-ping-slow {
+    animation: none !important;
+  }
+
+  .collapsible-wrapper,
+  .streaming-section,
+  .streaming-exit,
+  .chat-compacted,
+  .widget-reveal {
+    transition: none !important;
+  }
+}
+
+/* ── Pausar animações quando a aba está oculta (economiza CPU/GPU) ── */
+.tab-hidden .processing-string,
+.tab-hidden .thinking-orb,
+.tab-hidden .thinking-orb-centered,
+.tab-hidden .thinking-ring,
+.tab-hidden .animate-pulse,
+.tab-hidden .animate-ping-slow,
+.tab-hidden .animate-bounce-subtle,
+.tab-hidden .subagent-comet-path,
+.tab-hidden .working-dots .dot,
+.tab-hidden .thinking-dots .dot,
+.tab-hidden .input-processing-glow::after {
+  animation-play-state: paused !important;
+}
+
+.tab-hidden .avatar-ring-busy,
+.tab-hidden .sidebar-spinner,
+.tab-hidden .session-bar-busy {
+  animation-play-state: paused !important;
+}
+
+/* ── Pause non-essential animations during active streaming ── */
+.streaming-active .animate-pulse,
+.streaming-active .animate-spin,
+.streaming-active .animate-bounce-subtle,
+.streaming-active .subagent-comet-path,
+.streaming-active .thinking-ring,
+.streaming-active .thinking-ring-2,
+.streaming-active .input-processing-glow::after {
+  animation-play-state: paused !important;
+}
+
+/* ─── User idle mode ── */
+
+.user-idle textarea,
+.user-idle input[type="text"],
+.user-idle [contenteditable] {
+  caret-color: transparent;
+}
+
+.user-idle .subagent-comet-path,
+.user-idle .animate-ping-slow,
+.user-idle .splash-phrase-shimmer,
+.user-idle .initial-splash-phrase {
+  animation-play-state: paused !important;
+}
+
+.user-idle [class*="animate-pulse"]:not([class*="wf-"]),
+.user-idle [class*="animate-spin"]:not([class*="wf-"]),
+.user-idle [class*="animate-ping"]:not([class*="wf-"]) {
+  animation-play-state: paused !important;
+}
+
+.user-idle:not(.streaming-active) .thinking-orb,
+.user-idle:not(.streaming-active) .thinking-orb-centered,
+.user-idle:not(.streaming-active) .thinking-orb::before,
+.user-idle:not(.streaming-active) .thinking-orb-centered::before,
+.user-idle:not(.streaming-active) .thinking-ring,
+.user-idle:not(.streaming-active) .processing-pill-retry {
+  animation-play-state: paused !important;
+}
+
+.user-idle:not(.streaming-active) .input-processing-glow::after {
+  animation-play-state: paused !important;
+}
+
+/* ─── Power-save mode ── */
+.power-save .thinking-orb,
+.power-save .thinking-orb-centered,
+.power-save .thinking-ring {
+  display: none !important;
+}
+
+/* ─── Offscreen animation pause ── */
+.offscreen *,
+.offscreen *::before,
+.offscreen *::after {
+  animation-play-state: paused !important;
+}
+
+.offscreen {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 120px;
+}

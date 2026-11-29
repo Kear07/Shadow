@@ -1,0 +1,86 @@
+/* ── Streamdown overrides — spacing e sizing pra contexto de chat ── */
+[data-streamdown="code-block"],
+[data-streamdown="table-wrapper"] {
+  margin-top: 0.375rem;
+  margin-bottom: 0.375rem;
+}
+
+[data-streamdown="code-block-body"] {
+  font-size: 0.6875rem;
+  line-height: 1.7;
+}
+
+[data-streamdown="code-block-body"] pre {
+  white-space: pre;
+}
+
+[data-streamdown="code-block-body"] code > span {
+  display: block;
+}
+
+[data-streamdown="code-block-body"] code span::before {
+  font-size: 0.6875rem;
+}
+
+[data-streamdown="table-wrapper"] th,
+[data-streamdown="table-wrapper"] td {
+  font-size: 0.8125rem;
+}
+
+/* Streamdown hardcodes bg-sidebar on code-block, table-wrapper and mermaid-block,
+   creating a visually distinct "colored card" inside message bubbles in themed modes.
+   Override to use card background (same as the bubble) for seamless nesting. */
+[data-streamdown="table-wrapper"],
+[data-streamdown="code-block"],
+[data-streamdown="mermaid-block"] {
+  background-color: var(--color-card) !important;
+  border-color: color-mix(in srgb, var(--color-foreground) 10%, transparent) !important;
+}
+
+/* Inner table area also hardcodes bg-background — keep consistent with card */
+[data-streamdown="table-wrapper"] > div:has(> table) {
+  background-color: var(--color-card) !important;
+}
+
+/* Streamdown thead uses bg-muted/80 — in themed modes (Forest, etc) this
+   reads as a strong color tint. Force a neutral overlay derived from
+   foreground so it stays subtle on any theme. */
+[data-streamdown="table-header"] {
+  background-color: color-mix(in srgb, var(--color-foreground) 6%, transparent) !important;
+}
+[data-streamdown="table-header"] th {
+  color: var(--color-foreground) !important;
+}
+
+/* Code block action toolbar (sticky bg-sidebar/80) */
+[data-streamdown="code-block-actions"],
+[data-streamdown="mermaid-block-actions"] {
+  background-color: color-mix(in srgb, var(--color-card) 80%, transparent) !important;
+  border-color: color-mix(in srgb, var(--color-foreground) 10%, transparent) !important;
+}
+
+/* ── Tiptap editor ── */
+.ProseMirror p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: var(--color-muted-foreground);
+  opacity: 0.5;
+  pointer-events: none;
+  height: 0;
+}
+
+/* ── Tiptap mention chips (renderHTML fallback for SSR/clipboard) ── */
+.mention-chip {
+  display: inline;
+  padding: 0 3px;
+  border-radius: 3px;
+  font: inherit;
+  white-space: nowrap;
+}
+.mention-chip::before { opacity: 0.4; }
+.mention-agent::before { content: "@"; }
+.mention-skill::before { content: "/"; }
+.mention-mcp::before   { content: "/"; }
+.mention-tool::before  { content: "@"; }
+.mention-file::before   { content: "/"; }
+.mention-folder::before { content: "/"; }
