@@ -1,7 +1,0 @@
-{
-  "ok": true,
-  "title": "OAuth account takeover on mcp.onepeloton.com via unauthenticated DCR + consent endpoints + callback code leak",
-  "descStartsWith": "Note: The vulnerable host is mcp.onepeloton.com (MCP OAuth server). I selected cosmos.onepeloton.com in the asset picker because mcp.onepeloton.com is not currently listed in the dropdown.\n\n## Summary\n`mcp.onepeloton.com",
-  "submitDisabled": false,
-  "draftDisabled": false
-}
