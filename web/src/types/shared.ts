@@ -185,6 +185,9 @@ export interface TodoItem {
 
 // ─── MCP Configuration ──────────────────────────────────────────────
 
+/** Status de conexão de um servidor MCP */
+export type MCPConnectionStatus = 'connected' | 'disconnected' | 'error' | 'connecting';
+
 /** Configuração de um servidor MCP */
 export interface MCPServerConfig {
   id: string;
@@ -198,7 +201,7 @@ export interface MCPServerConfig {
   enabled: boolean;
   description?: string;
   /** Status de conexão atual */
-  status?: 'connected' | 'disconnected' | 'error' | 'connecting';
+  status?: MCPConnectionStatus;
   /** Ferramentas disponíveis neste servidor */
   tools?: MCPToolInfo[];
 }
@@ -610,6 +613,9 @@ export interface SliderDefinition {
   levels: [SliderLevelDesc, SliderLevelDesc, SliderLevelDesc, SliderLevelDesc, SliderLevelDesc];
 }
 
+/** Política de memória de um agente */
+export type AgentMemoryPolicy = 'full' | 'recent' | 'none';
+
 export interface CustomAgent {
   id: string;
   name: string;
@@ -621,7 +627,7 @@ export interface CustomAgent {
   behavior?: string;
   skillSlugs: string[];
   /** Memory policy for the agent: full (default), recent, or none */
-  memoryPolicy?: 'full' | 'recent' | 'none';
+  memoryPolicy?: AgentMemoryPolicy;
   /** Free-form JSON metadata */
   metadata?: string;
   /** Whether the agent is archived (soft-deleted) */
@@ -651,7 +657,7 @@ export interface CreateAgentRequest {
   tone?: AgentTone;
   behavior?: string;
   skillSlugs?: string[];
-  memoryPolicy?: 'full' | 'recent' | 'none';
+  memoryPolicy?: AgentMemoryPolicy;
   metadata?: string;
 }
 
@@ -664,7 +670,7 @@ export interface UpdateAgentRequest {
   tone?: AgentTone;
   behavior?: string;
   skillSlugs?: string[];
-  memoryPolicy?: 'full' | 'recent' | 'none';
+  memoryPolicy?: AgentMemoryPolicy;
   metadata?: string;
   /** Set to false to restore an archived agent */
   archived?: boolean;
