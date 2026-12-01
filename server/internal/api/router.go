@@ -159,13 +159,25 @@ type Dependencies struct {
 	TokenRotator     *TokenRotator          // Auth token rotation — nil = no token auth (backward compat)
 }
 
+// arenaRegistry narrows the provider registry dependency to the concrete
+// *provider.Registry the arena handler needs. It returns nil when the
+// dependency carries another implementation (for example a test double), and
+// the handler then answers 503 instead of panicking on a type assertion.
+func arenaRegistry(reg ProviderRegistry) *provider.Registry {
+	concrete, ok := reg.(*provider.Registry)
+	if !ok {
+		return nil
+	}
+	return concrete
+}
+
 // NewRouter creates an http.Handler with all routes registered.
 // Uses Go 1.22+ method patterns on http.ServeMux.
 func NewRouter(deps *Dependencies) http.Handler {
 	mux := http.NewServeMux()
 
 	// -- arena (parallel godmode) --
-	mux.HandleFunc("POST /arena/run", handleArenaRun(deps.Registry.(*provider.Registry)))
+	mux.HandleFunc("POST /arena/run", handleArenaRun(arenaRegistry(deps.Registry)))
 
 	// — sessions ———————————————————————————————————————————————————————————————
 	mux.HandleFunc("GET /session", handleListSessions(deps.Store))
@@ -458,3 +470,4 @@ func NewRouter(deps *Dependencies) http.Handler {
 
 	return handler
 }
+
