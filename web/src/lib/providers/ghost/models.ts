@@ -144,29 +144,32 @@ export function findDefaultModel(models: ModelInfo[]): ModelInfo | undefined {
   const opusModels = models.filter((m) => matches(m.id, ['opus']));
   if (opusModels.length > 0) {
     // Sort by version (4.6 > 4.5 > 4) then by provider priority
-    return opusModels.sort((a, b) => {
+    opusModels.sort((a, b) => {
       const aVer = a.id.includes('4.6') ? 3 : a.id.includes('4.5') ? 2 : a.id.includes('4') ? 1 : 0;
       const bVer = b.id.includes('4.6') ? 3 : b.id.includes('4.5') ? 2 : b.id.includes('4') ? 1 : 0;
       if (bVer !== aVer) return bVer - aVer;
       return providerPriority(a.id) - providerPriority(b.id);
-    })[0];
+    });
+    return opusModels[0];
   }
 
   // Tier 2: Sonnet (prefer 4.6 > 4.5)
   const sonnetModels = models.filter((m) => matches(m.id, ['sonnet']));
   if (sonnetModels.length > 0) {
-    return sonnetModels.sort((a, b) => {
+    sonnetModels.sort((a, b) => {
       const aVer = a.id.includes('4.6') ? 2 : a.id.includes('4.5') ? 1 : 0;
       const bVer = b.id.includes('4.6') ? 2 : b.id.includes('4.5') ? 1 : 0;
       if (bVer !== aVer) return bVer - aVer;
       return providerPriority(a.id) - providerPriority(b.id);
-    })[0];
+    });
+    return sonnetModels[0];
   }
 
   // Tier 3: Thinking models
   const thinkingModels = models.filter((m) => m.supportsThinking);
   if (thinkingModels.length > 0) {
-    return thinkingModels.sort((a, b) => providerPriority(a.id) - providerPriority(b.id))[0];
+    thinkingModels.sort((a, b) => providerPriority(a.id) - providerPriority(b.id));
+    return thinkingModels[0];
   }
 
   // Tier 4: First model
