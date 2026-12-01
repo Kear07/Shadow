@@ -18,7 +18,7 @@ vi.mock("@/design-system", () => ({
   Badge: ({ children, ...props }: { children: React.ReactNode; variant?: string }) => (
     <span data-testid="badge" {...props}>{children}</span>
   ),
-  Button: ({ children, onClick, variant, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement>) => (
+  Button: ({ children, onClick, variant, className, ...props }: React.ButtonHTMLAttributes<HTMLButtonElement> & { variant?: string }) => (
     <button onClick={onClick} className={className} {...props}>{children}</button>
   ),
   ToolQuote: ({ children }: { children: React.ReactNode }) => <div data-testid="tool-quote">{children}</div>,
