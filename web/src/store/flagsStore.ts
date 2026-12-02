@@ -26,7 +26,7 @@ export const useFlagsStore = create<FlagsState>(() => ({
   isEnabled: (key: string) => {
     // Features disabled in Shadow (personal use, no corporate infrastructure)
     const disabled = [
-      'shadow_is_enable_backup',      // Google Drive backup — no SSO
+      'shadow_is_enable_backup',      // Google Drive backup
       'shadow_is_enable_connectors',  // Connectors tab — corporate feature
       'shadow_is_enable_connectors_catalog', // Connectors catalog
     ];

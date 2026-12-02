@@ -7,7 +7,6 @@ import (
 
 	"github.com/kear07/ghost-server/internal/agents"
 	"github.com/kear07/ghost-server/internal/auth"
-	"github.com/kear07/ghost-server/internal/authchain"
 	"github.com/kear07/ghost-server/internal/backup"
 	"github.com/kear07/ghost-server/internal/config"
 	"github.com/kear07/ghost-server/internal/cronjob"
@@ -146,7 +145,6 @@ type Dependencies struct {
 	Preferences           PreferenceStore      // learned user preferences
 	LogFile               *LogFileWriter       // switchable log file writer (nil-safe)
 	Flags            flags.FlagReader // Feature flags Houston (interface somente leitura para handlers)
-	AuthChain        *authchain.Manager // Auth chain stub — disabled in Shadow
 	Debug            bool         // enable debug middleware (HTTP traffic via SSE)
 	Dir              string       // data directory (for SSE broadcast scoping)
 	NoisyPaths       []string     // HTTP paths to log at DEBUG level (config-driven)

@@ -165,17 +165,3 @@ func backupGuard(flagReader flags.FlagReader) func(http.HandlerFunc) http.Handle
 		}
 	}
 }
-
-// ssoTokenSource adapts an access-token function to backup.TokenSource.
-type ssoTokenSource struct {
-	getToken func() (string, error)
-}
-
-func (s *ssoTokenSource) AccessToken() (string, error) {
-	return s.getToken()
-}
-
-// NewSSOTokenSource creates a backup.TokenSource from an access-token function.
-func NewSSOTokenSource(getAccessToken func() (string, error)) backup.TokenSource {
-	return &ssoTokenSource{getToken: getAccessToken}
-}

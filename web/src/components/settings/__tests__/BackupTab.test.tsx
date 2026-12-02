@@ -25,27 +25,12 @@ const backupState = vi.hoisted(() => ({
   checkDriveScope: vi.fn(),
 }))
 
-const ssoState = vi.hoisted(() => ({
-  user: null as { email: string } | null,
-  status: 'connected' as string,
-  logout: vi.fn().mockResolvedValue(undefined),
-  startLogin: vi.fn().mockResolvedValue('https://login.example.com'),
-}))
-
 vi.mock('@/store/backupStore', () => {
   const store = Object.assign(
     (sel?: (s: typeof backupState) => unknown) => sel ? sel(backupState) : backupState,
     { getState: () => backupState, setState: vi.fn(), subscribe: vi.fn() },
   )
   return { useBackupStore: store }
-})
-
-vi.mock('@/features/sso/store/ssoStore', () => {
-  const store = Object.assign(
-    (sel?: (s: typeof ssoState) => unknown) => sel ? sel(ssoState) : ssoState,
-    { getState: () => ssoState, setState: vi.fn(), subscribe: vi.fn() },
-  )
-  return { useSSOStore: store }
 })
 
 // ── DS mocks ──────────────────────────────────────────────────────────────
@@ -99,9 +84,7 @@ vi.mock('@/design-system', () => ({
 vi.mock('lucide-react', () => ({
   CloudUpload: () => React.createElement('span', null, 'upload-icon'),
   RefreshCw: () => React.createElement('span', null, 'refresh-icon'),
-  Shield: () => React.createElement('span', null, 'shield-icon'),
   AlertTriangle: () => React.createElement('span', null, 'alert-icon'),
-  LogIn: () => React.createElement('span', null, 'login-icon'),
 }))
 
 // ── Import after mocks ───────────────────────────────────────────────────
@@ -124,38 +107,20 @@ describe('BackupTab', () => {
     backupState.deleteBackup = vi.fn()
     backupState.clearError = vi.fn()
     backupState.checkDriveScope = vi.fn()
-    ssoState.user = { email: 'user@picpay.com' }
-    ssoState.status = 'connected'
-    ssoState.logout = vi.fn().mockResolvedValue(undefined)
-    ssoState.startLogin = vi.fn().mockResolvedValue('https://login.example.com')
   })
 
   afterEach(cleanup)
 
-  it('renderiza SSO gate quando desconectado', () => {
-    ssoState.status = 'disconnected'
-    render(React.createElement(BackupTab))
-    expect(screen.getByText(/Faça login via SSO/)).toBeTruthy()
-    expect(screen.queryByText('Fazer backup agora')).toBeNull()
-  })
-
-  it('renderiza botão de backup quando conectado', () => {
+  it('renderiza botão de backup', () => {
     render(React.createElement(BackupTab))
     expect(screen.getByText('Fazer backup agora')).toBeTruthy()
     expect(screen.getByText('Atualizar')).toBeTruthy()
-  })
-
-  it('mostra subtítulo com email do usuário', () => {
-    render(React.createElement(BackupTab))
-    const layout = screen.getByTestId('settings-layout')
-    expect(layout.getAttribute('data-subtitle')).toContain('user@picpay.com')
   })
 
   it('mostra scope warning quando hasDriveScope é false', () => {
     backupState.hasDriveScope = false
     render(React.createElement(BackupTab))
     expect(screen.getByText(/Autorização do Google Drive necessária/)).toBeTruthy()
-    expect(screen.getByText('Reconectar')).toBeTruthy()
   })
 
   it('desabilita botão de backup quando scope está ausente', () => {
@@ -178,7 +143,7 @@ describe('BackupTab', () => {
     expect(screen.getByTestId('progress')).toBeTruthy()
   })
 
-  it('chama fetchBackups ao montar quando conectado', () => {
+  it('chama fetchBackups ao montar', () => {
     render(React.createElement(BackupTab))
     expect(backupState.fetchBackups).toHaveBeenCalled()
   })
@@ -196,12 +161,5 @@ describe('BackupTab', () => {
     render(React.createElement(BackupTab))
     expect(screen.getByTestId('timeline')).toBeTruthy()
     expect(screen.getByTestId('entry-0')).toBeTruthy()
-  })
-
-  it('mostra subtítulo genérico quando user é null', () => {
-    ssoState.user = null
-    render(React.createElement(BackupTab))
-    const layout = screen.getByTestId('settings-layout')
-    expect(layout.getAttribute('data-subtitle')).toBe('Google Drive')
   })
 })

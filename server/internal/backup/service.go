@@ -29,7 +29,7 @@ type Service struct {
 
 	// Auto-backup
 	autoCancel context.CancelFunc // cancels the auto-backup goroutine
-	autoCheck  func() bool        // returns true if auto-backup should run (SSO + flag)
+	autoCheck  func() bool        // returns true if auto-backup should run (token + flag)
 }
 
 // AutoBackupInterval is the default interval between automatic backups.
@@ -529,7 +529,7 @@ func (s *Service) Delete(ctx context.Context, backupID string) error {
 
 // StartAutoBackup launches a background goroutine that creates a backup
 // every AutoBackupInterval (1h). The canRun callback is invoked before each
-// attempt — it should return true only when SSO is authenticated and the
+// attempt — it should return true only when the Drive token is available and the
 // backup flag is enabled. Skips silently when canRun returns false or when
 // the last backup is less than AutoBackupInterval old.
 func (s *Service) StartAutoBackup(canRun func() bool) {

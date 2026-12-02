@@ -18,7 +18,6 @@ import { useDebugStore } from "@/store/debugStore";
 import { ExportDialog } from "./ExportDialog";
 import { UpdateBanner } from "./UpdateBanner";
 import { PluginUpdateBanner } from "./PluginUpdateBanner";
-import { DriveAuthBanner } from "./DriveAuthBanner";
 import { SubAgentBreadcrumb } from "./SubAgentBreadcrumb";
 import { AgentCreationForm } from "./AgentCreationForm";
 import { AgentEmptyState } from "./AgentEmptyState";
@@ -28,7 +27,6 @@ import { usePageVisibility } from "@/hooks/usePageVisibility";
 import { useStreamingClass } from "@/hooks/useStreamingClass";
 import { useIdleDetector } from "@/hooks/useIdleDetector";
 import { useUserProfile } from "@/hooks/useUserProfile";
-import { useSSOStore } from "@/features/sso/store/ssoStore";
 import { PluginSidebar } from "@/components/plugins/PluginSidebar";
 import { WorkflowsTab } from "@/features/workflow/components/WorkflowsTab";
 import { usePlansStore } from "@/store/plansStore";
@@ -282,8 +280,6 @@ export function ChatPanel() {
   const userProfile = useUserProfile();
   const userName = userProfile?.name?.split(/\s+/)[0];
 
-  // SSO avatar for user messages
-  const userAvatarUrl = useSSOStore((s) => s.user?.picture);
 
   // Settings
   const showStreamingAurora = useSettingsStore((s) => s.showStreamingAurora);
@@ -467,9 +463,6 @@ export function ChatPanel() {
             {/* Plugin update banner */}
             <PluginUpdateBanner />
 
-            {/* Drive scope re-auth banner */}
-            <DriveAuthBanner />
-
             {/* Sub-agent breadcrumb */}
             {viewingChildSessionId && (
               <SubAgentBreadcrumb
@@ -536,7 +529,6 @@ export function ChatPanel() {
                       isInitialLoadDone={isInitialLoadDone}
                       agentDisplayName={agentDisplayName}
                       userName={userName}
-                      userAvatarUrl={userAvatarUrl}
                     />
                   )}
 

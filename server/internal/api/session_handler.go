@@ -739,7 +739,7 @@ func handleGetSessionTodos(store SessionStore) http.HandlerFunc {
 // Guarded by FlagIsEnableForkSession — returns 404 when the flag is disabled.
 func handleForkSession(store ForkSessionStore, agents AgentStore, flagReader flags.FlagReader, tc *telemetry.Collector) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		// Feature flag kill switch — same pattern as SSO handlers.
+		// Feature flag kill switch.
 		if flagReader != nil && !flagReader.IsEnabled(flags.FlagIsEnableForkSession) {
 			http.NotFound(w, r)
 			return

@@ -39,7 +39,7 @@ interface BackupState {
   progress: BackupProgress | null
   loading: boolean
   error: string | null
-  /** Whether the SSO token includes drive.appdata scope — null = unchecked */
+  /** Whether the Drive token includes drive.appdata scope — null = unchecked */
   hasDriveScope: boolean | null
 
   fetchBackups: () => Promise<void>

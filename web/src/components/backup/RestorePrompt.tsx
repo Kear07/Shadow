@@ -1,8 +1,7 @@
 "use client"
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useBackupStore } from '@/store/backupStore'
-import { useSSOStore } from '@/features/sso/store/ssoStore'
 import { useFlagsStore } from '@/store/flagsStore'
 import { FLAGS } from '@/lib/flags'
 import {
@@ -39,16 +38,12 @@ const DISMISS_KEY = 'shadow:backup-restore-dismissed'
 /**
  * RestorePrompt — shown ONCE when:
  * 1. Backup flag is enabled
- * 2. SSO just connected (transition disconnected → connected in this session)
- * 3. No local data (shadow.db is empty)
- * 4. There are backups in Drive
- * 5. Was not dismissed before (sessionStorage)
- *
- * Not shown on normal app reopens (only after a fresh SSO login).
+ * 2. No local data (shadow.db is empty)
+ * 3. There are backups in Drive
+ * 4. Was not dismissed before (sessionStorage)
  */
 export function RestorePrompt() {
   const backupEnabled = useFlagsStore((s) => s.isEnabled(FLAGS.BACKUP.key))
-  const ssoStatus = useSSOStore((s) => s.status)
 
   const { entries, hasLocal, progress, fetchBackups, restoreBackup } = useBackupStore()
 
@@ -56,25 +51,12 @@ export function RestorePrompt() {
     try { return sessionStorage.getItem(DISMISS_KEY) === '1' } catch { return false }
   })
 
-  // Track SSO transition: only trigger on disconnected → connected in this session.
-  const prevSSORef = useRef(ssoStatus)
-  const [ssoJustConnected, setSSOJustConnected] = useState(false)
-
+  // Fetch the backup list once the flag is on.
   useEffect(() => {
-    const prev = prevSSORef.current
-    prevSSORef.current = ssoStatus
-
-    if (prev !== 'connected' && ssoStatus === 'connected') {
-      setSSOJustConnected(true)
-    }
-  }, [ssoStatus])
-
-  // Fetch backups only after fresh SSO login.
-  useEffect(() => {
-    if (backupEnabled && ssoJustConnected) {
+    if (backupEnabled) {
       void fetchBackups()
     }
-  }, [backupEnabled, ssoJustConnected, fetchBackups])
+  }, [backupEnabled, fetchBackups])
 
   const [mode, setMode] = useState<RestoreMode>('full')
   const [selectedCategories, setSelectedCategories] = useState<Set<Category>>(
@@ -88,8 +70,6 @@ export function RestorePrompt() {
 
   const shouldShow =
     backupEnabled &&
-    ssoJustConnected &&
-    ssoStatus === 'connected' &&
     !hasLocal &&
     entries.length > 0 &&
     !dismissed

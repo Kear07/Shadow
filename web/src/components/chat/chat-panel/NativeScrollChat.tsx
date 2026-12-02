@@ -46,8 +46,6 @@ interface NativeScrollChatProps {
   agentDisplayName?: string;
   /** User's first name for user messages */
   userName?: string;
-  /** User's SSO avatar URL */
-  userAvatarUrl?: string;
 }
 
 /**
@@ -82,7 +80,6 @@ export const NativeScrollChat = memo(function NativeScrollChat({
   isInitialLoadDone,
   agentDisplayName,
   userName,
-  userAvatarUrl,
 }: NativeScrollChatProps) {
   const { displayItems } = useDisplayItems();
   const isForkEnabled = useFlagsStore((s) => s.isEnabled(FLAGS.FORK_SESSION.key));
@@ -320,7 +317,7 @@ export const NativeScrollChat = memo(function NativeScrollChat({
             attachments={msg.attachments}
             hideAvatar={!isLastInGroup}
             showSenderName={isFirstInGroup}
-            agentAvatar={isAssistant ? resolveMessageAgent(msg).avatar : userAvatarUrl}
+            agentAvatar={isAssistant ? resolveMessageAgent(msg).avatar : undefined}
             agentInfo={isAssistant ? activeAgentInfoRef.current : undefined}
             senderName={msg.role === "user" ? userName : resolveMessageAgent(msg).name}
             isLastTodoMessage={false}

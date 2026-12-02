@@ -47,11 +47,6 @@ export const FLAGS = {
     defaultValue: 'false',
     description: "Delegate tool — delegação assíncrona a agentes com confirmação do usuário",
   },
-  SSO: {
-    key: "shadow_is_enable_sso",
-    defaultValue: 'false',
-    description: "Login SSO via Google OAuth 2.0 (gate screen + badge)",
-  },
   EXTENDED_CONTEXT: {
     key: "shadow_is_enable_extended_context",
     defaultValue: 'false',
@@ -150,7 +145,7 @@ export const FLAGS = {
   BACKUP: {
     key: "shadow_is_enable_backup",
     defaultValue: 'false',
-    description: "Backup/restore via Google Drive (requer SSO ativo)",
+    description: "Backup/restore via Google Drive",
   },
   CRONJOBS: {
     key: "shadow_is_enable_cronjobs",
