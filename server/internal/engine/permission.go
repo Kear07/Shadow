@@ -313,16 +313,3 @@ func PermissionFromContext(ctx context.Context) *PermissionManager {
 	pm, _ := ctx.Value(permissionContextKey{}).(*PermissionManager)
 	return pm
 }
-
-
-===== PATCH 1: server/internal/api/sse.go (linha 399) =====
-
-De:
-    ch := make(chan SSEEvent, 256)
-Para:
-    ch := make(chan SSEEvent, ringBufferCapacity)
-
-===== PATCH 2: .github/workflows/ci.yml =====
-
-actions/checkout@v4  ->  actions/checkout@v5   (3 ocorrencias: jobs go, web, launcher)
-actions/setup-go@v5  ->  actions/setup-go@v6   (2 ocorrencias: jobs go, launcher)
