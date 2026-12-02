@@ -5,7 +5,6 @@
 type FlagDef = { key: string };
 
 export const FLAGS: Record<string, FlagDef> = {
-  BACKUP:                  { key: 'shadow_is_enable_backup' },
   BANNED_PLUGINS:          { key: 'shadow_is_enable_banned_plugins' },
   CONNECTORS:              { key: 'shadow_is_enable_connectors' },
   CONNECTORS_CATALOG:      { key: 'shadow_is_enable_connectors_catalog' },

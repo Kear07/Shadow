@@ -28,7 +28,6 @@ import { playSound } from "@/lib/sounds";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useGhostConfigStore } from "@/store/ghostConfigStore";
 import { useWorkflowStore } from "@/features/workflow/workflowStore";
-import { useBackupStore } from "@/store/backupStore";
 import { getActiveBridge } from "@/store/providerStore";
 import type { StreamingState } from "./streaming-state";
 import { convertToolPart } from "./converters";
@@ -181,13 +180,6 @@ function handleSpecialEvent(
       void useGhostConfigStore.getState().loadFromDisk();
       break;
 
-    // ── backup events ──
-    case "backup.progress":
-      useBackupStore.getState().handleProgressEvent(eventProps as { phase: string; progress: number; message: string });
-      break;
-    case "backup.restored":
-      useBackupStore.getState().handleRestoredEvent();
-      break;
 
     // ── workflow events ──
     case "workflow.started":

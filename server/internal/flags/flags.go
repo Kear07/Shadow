@@ -9,7 +9,6 @@ type FlagName string
 
 // All flags are enabled by default.
 const (
-	FlagIsEnableBackup           FlagName = "shadow_is_enable_backup"
 	FlagIsEnableCompactionV2     FlagName = "shadow_is_enable_compaction_v2"
 	FlagIsEnableCopilotSDK       FlagName = "shadow_is_enable_copilot_sdk"
 	FlagIsEnableDelegateAgent    FlagName = "shadow_is_enable_delegate_agent"

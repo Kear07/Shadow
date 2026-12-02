@@ -81,7 +81,6 @@ vi.mock("@/lib/flag-keys", () => ({
   FLAGS: {
     HEARTBEAT: { key: "shadow_is_enable_heartbeat", defaultValue: "false", description: "" },
     CONNECTORS: { key: "shadow_is_enable_connectors", defaultValue: "false", description: "" },
-    BACKUP: { key: "shadow_is_enable_backup", defaultValue: "false", description: "" },
   },
 }));
 

@@ -142,11 +142,6 @@ export const FLAGS = {
     defaultValue: '{"sqlite_max_open_conns":12,"sqlite_busy_timeout_ms":10000,"provider_sem_total":40,"provider_sem_reserved":10}',
     description: "Configuração de concorrência — SQLite pool, busy timeout e semáforo LLM (JSON). Restart necessário.",
   },
-  BACKUP: {
-    key: "shadow_is_enable_backup",
-    defaultValue: 'false',
-    description: "Backup/restore via Google Drive",
-  },
   CRONJOBS: {
     key: "shadow_is_enable_cronjobs",
     defaultValue: 'false',

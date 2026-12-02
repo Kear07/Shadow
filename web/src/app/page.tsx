@@ -6,7 +6,6 @@ import { ChatErrorBoundary } from '@/components/chat/ChatErrorBoundary';
 import { SetupWizard } from '@/components/chat/SetupWizard';
 import { getElectronAPI } from '@/store/settingsStore';
 import { BootstrapWizard } from '@/components/chat/BootstrapWizard';
-import { RestorePrompt } from '@/components/backup/RestorePrompt';
 import { onLogout } from '@/lib/settings-events';
 import { GHOST_URL } from '@/lib/ghost-url';
 
@@ -345,7 +344,6 @@ export default function ChatPage() {
         <ChatPanel />
       </ChatErrorBoundary>
       <BootstrapWizard />
-      <RestorePrompt />
     </>
   );
 }
