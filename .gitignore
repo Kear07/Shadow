@@ -48,3 +48,6 @@ shadow-beta.exe
 coverage/
 *.tsbuildinfo
 *.bak
+# Swagger gerado por `make docs` (artefato de build)
+server/docs/swagger.json
+server/docs/swagger.yaml
