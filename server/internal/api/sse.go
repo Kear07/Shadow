@@ -58,6 +58,11 @@ type SSEHub struct {
 	stopCh    chan struct{}
 	stopOnce  sync.Once
 	startOnce sync.Once
+
+	// dropLogMu/dropLogAt limitam o WARN de "channel full" a 1 por segundo por
+	// diretório, pra que um cliente lento não encha o log com um aviso por evento.
+	dropLogMu sync.Mutex
+	dropLogAt map[string]time.Time
 }
 
 // ringBufferCapacity é a capacidade do ring buffer de replay.
@@ -67,9 +72,10 @@ const ringBufferCapacity = 512
 // NewSSEHub cria um novo hub SSE.
 func NewSSEHub() *SSEHub {
 	return &SSEHub{
-		clients: make(map[string]map[chan SSEEvent]struct{}),
-		stopCh:  make(chan struct{}),
-		ringBuf: NewRingBuffer(ringBufferCapacity),
+		clients:   make(map[string]map[chan SSEEvent]struct{}),
+		stopCh:    make(chan struct{}),
+		ringBuf:   NewRingBuffer(ringBufferCapacity),
+		dropLogAt: make(map[string]time.Time),
 	}
 }
 
@@ -313,11 +319,62 @@ func (h *SSEHub) sendToClient(ch chan SSEEvent, event SSEEvent, directory string
 			case <-timer.C:
 				slog.Error("sse CRITICAL event dropped after timeout",
 					"type", event.Type, "directory", directory, "timeout", timeout)
+				// O cliente não aceitou um evento crítico: em vez de deixá-lo
+				// registrado com o buffer cheio (o que faria todo Broadcast
+				// crítico futuro pagar o timeout de novo) e de deixar o handler
+				// preso até o ticker de órfãos de 60s, ele é expulso. O canal é
+				// fechado, o handler sai na hora e o cliente reconecta com
+				// Last-Event-ID, recebendo o replay do ring buffer.
+				h.evictClient(directory, ch)
 			}
 		} else {
-			slog.Warn("sse client channel full, dropping event", "directory", directory, "type", event.Type)
+			h.logDrop(directory, event.Type)
 		}
 	}
+}
+
+// evictClient remove o cliente do hub e fecha o canal. Usado quando o
+// cliente não aceita um evento crítico dentro do backpressureTimeout.
+//
+// O close acontece sob o write lock e só quando o canal ainda está
+// registrado, então não há close duplo. Um Broadcast que já tinha o canal
+// no snapshot pode tentar enviar depois do close; sendToClient tem recover
+// pra isso.
+func (h *SSEHub) evictClient(directory string, ch chan SSEEvent) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	set, ok := h.clients[directory]
+	if !ok {
+		return
+	}
+	if _, exists := set[ch]; !exists {
+		return
+	}
+	delete(set, ch)
+	h.totalClients.Add(-1)
+	if len(set) == 0 {
+		delete(h.clients, directory)
+	}
+	close(ch)
+	slog.Warn("sse client evicted: critical event not accepted within timeout", "directory", directory)
+}
+
+// logDrop registra o descarte de um evento normal no máximo 1x por segundo
+// por diretório. Sem isso, um cliente lento gera um WARN por evento
+// descartado e enche o log (dezenas de milhares de linhas num burst).
+func (h *SSEHub) logDrop(directory, eventType string) {
+	h.dropLogMu.Lock()
+	now := time.Now()
+	last, seen := h.dropLogAt[directory]
+	if seen && now.Sub(last) < time.Second {
+		h.dropLogMu.Unlock()
+		return
+	}
+	h.dropLogAt[directory] = now
+	h.dropLogMu.Unlock()
+
+	slog.Warn("sse client channel full, dropping event", "directory", directory, "type", eventType)
 }
 
 // ServeHTTP trata GET /event — endpoint SSE.

@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 	"os/exec"
 	"strings"
 	"time"
@@ -141,11 +140,16 @@ func handleListProviderStatus(registry ProviderRegistry, authMgr *auth.Manager) 
 		allModels := registry.AllModels()
 
 		openRouterFreeKey := false
-		if key, err := authMgr.LoadOpenRouterFreeKey(); err == nil && key != "" {
-			openRouterFreeKey = true
+		if authMgr != nil {
+			if key, err := authMgr.LoadOpenRouterFreeKey(); err == nil && key != "" {
+				openRouterFreeKey = true
+			}
 		}
 
 		providerNames := map[string]string{
+			"anthropic":       "Anthropic",
+			"openai":          "OpenAI",
+			"google":          "Google",
 			"ollama":          "Ollama (Local)",
 			"openrouter_free": "OpenRouter Free",
 		}
@@ -154,6 +158,24 @@ func handleListProviderStatus(registry ProviderRegistry, authMgr *auth.Manager) 
 		for id := range allModels {
 			status := "disconnected"
 			switch id {
+			case "anthropic":
+				if authMgr != nil {
+					if key, _, err := authMgr.LoadAnthropicKey(); err == nil && key != "" {
+						status = statusConnected
+					}
+				}
+			case "openai":
+				if authMgr != nil {
+					if key, err := authMgr.LoadOpenAIKey(); err == nil && key != "" {
+						status = statusConnected
+					}
+				}
+			case "google":
+				if authMgr != nil {
+					if key, err := authMgr.LoadGoogleKey(); err == nil && key != "" {
+						status = statusConnected
+					}
+				}
 			case "openrouter_free":
 				if openRouterFreeKey {
 					status = statusConnected

@@ -71,7 +71,7 @@ interface ProviderInfo {
   keyPlaceholder?: string;
   keyUrl?: string;
   keyUrlLabel?: string;
-  authEndpoint?: string;
+  authEndpoint?: string; envHint?: string;
 }
 
 interface ProviderMeta {
