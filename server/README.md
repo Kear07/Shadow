@@ -31,7 +31,6 @@ server/
     ├── tool/         ferramentas nativas
     ├── workflow/     pipelines multiagente
     ├── cronjob/      tarefas agendadas (robfig/cron)
-    ├── backup/       backup no Google Drive
     ├── mcp/          cliente MCP (JSON-RPC 2.0 sobre stdio)
     ├── config/       configuracao
     └── flags/        feature flags (stub: tudo ligado)

@@ -29,7 +29,6 @@ export { ActivityFeed, type ActivityFeedProps, type ActivityEvent, type Activity
 export { AnimatedCount } from './components/AnimatedCount'
 export { Avatar } from './components/Avatar'
 export { Badge } from './components/Badge'
-export { BackupTimeline, BackupProgressOverlay, type BackupEntry } from './components/BackupTimeline'
 export { BusySpinner } from './components/BusySpinner'
 export { Button } from './components/Button'
 export { Card, CardHeader, CardBody } from './components/Card'

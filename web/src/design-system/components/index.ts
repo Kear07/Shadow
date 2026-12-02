@@ -9,8 +9,6 @@
 
 export { AgentCard, AgentCardAvatar } from './AgentCard'
 export { Avatar } from './Avatar'
-export { BackupTimeline, BackupProgressOverlay } from './BackupTimeline'
-export type { BackupEntry } from './BackupTimeline'
 export { Badge } from './Badge'
 export { Button } from './Button'
 export { Card, CardHeader, CardBody } from './Card'

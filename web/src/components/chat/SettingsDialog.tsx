@@ -20,7 +20,6 @@ import { AgentsTab } from "@/components/settings/AgentsTab";
 import { ShortcutsTab } from "@/components/settings/ShortcutsTab";
 import { QuickPromptsTab } from "@/components/settings/QuickPromptsTab";
 import { HeartbeatTab } from "@/components/settings/HeartbeatTab";
-import { BackupTab } from "@/components/settings/BackupTab";
 import { useProviderStore } from "@/store/providerStore";
 import {
   IconButton,
@@ -47,7 +46,6 @@ import {
   MessageSquareQuote,
   Server,
   Activity,
-  HardDrive,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 
@@ -115,7 +113,6 @@ const CATEGORIES: CategoryDef[] = [
     label: "Sistema",
     tabs: [
       // Dynamic provider tabs are injected before these
-      { id: "backup", label: "Backup", Icon: HardDrive },
       { id: "heartbeat", label: "Heartbeat", Icon: Activity },
       { id: "requirements", label: "Requisitos", Icon: PackageCheck },
       { id: "advanced", label: "Avançado", Icon: Wrench },
@@ -161,8 +158,6 @@ function FixedTabContent({ tabId, onClose }: Readonly<{ tabId: string; onClose?:
       return <QuickPromptsTab />;
     case "agents":
       return <AgentsTab onClose={onClose ?? (() => {})} />;
-    case "backup":
-      return <BackupTab />;
     case "heartbeat":
       return <HeartbeatTab />;
     case "requirements":
@@ -205,7 +200,6 @@ export function SettingsDialog({ open, onClose, initialTab }: Readonly<SettingsD
   // Feature flags — hide tabs for gradual rollout via Houston
   const showHeartbeat = useFlagsStore((s) => s.isEnabled(FLAGS.HEARTBEAT.key));
   const showConnectors = useFlagsStore((s) => s.isEnabled(FLAGS.CONNECTORS.key));
-  const showBackup = useFlagsStore((s) => s.isEnabled(FLAGS.BACKUP.key));
 
   // Filter categories based on feature flags
   const filteredCategories = useMemo(() => {
@@ -213,13 +207,12 @@ export function SettingsDialog({ open, onClose, initialTab }: Readonly<SettingsD
       ...cat,
       tabs: cat.tabs
         .filter((t) => showHeartbeat || t.id !== "heartbeat")
-        .filter((t) => showBackup || t.id !== "backup")
         // When connectors active: hide MCP, show Connectors
         // When connectors inactive: hide Connectors, show MCP
         .filter((t) => showConnectors || t.id !== "connectors")
         .filter((t) => !showConnectors || t.id !== "mcp"),
     }));
-  }, [showHeartbeat, showConnectors, showBackup]);
+  }, [showHeartbeat, showConnectors]);
 
   // Sync activeTab when settingsTab changes (e.g. openSettings('agents'))
   useEffect(() => {

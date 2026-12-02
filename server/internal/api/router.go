@@ -7,7 +7,6 @@ import (
 
 	"github.com/kear07/ghost-server/internal/agents"
 	"github.com/kear07/ghost-server/internal/auth"
-	"github.com/kear07/ghost-server/internal/backup"
 	"github.com/kear07/ghost-server/internal/config"
 	"github.com/kear07/ghost-server/internal/cronjob"
 	"github.com/kear07/ghost-server/internal/flags"
@@ -149,7 +148,6 @@ type Dependencies struct {
 	Dir              string       // data directory (for SSE broadcast scoping)
 	NoisyPaths       []string     // HTTP paths to log at DEBUG level (config-driven)
 	Workflow         *workflow.Service  // Workflow orchestration service — nil = disabled
-	Backup           *backup.Service    // Google Drive backup service — nil = disabled
 	CronjobStore     *cronjob.Store     // cronjob persistence (nil = disabled)
 	CronjobScheduler *cronjob.Scheduler // cronjob scheduler (nil = disabled)
 	OllamaCtl        *ollamactl.Controller // Ollama process lifecycle
@@ -407,11 +405,6 @@ func NewRouter(deps *Dependencies) http.Handler {
 		mux.HandleFunc("DELETE /cronjob/{id}", guard(handleDeleteCronjob(deps.CronjobStore, deps.CronjobScheduler)))
 		mux.HandleFunc("POST /cronjob/{id}/run", guard(handleRunCronjob(deps.CronjobScheduler)))
 		mux.HandleFunc("GET /cronjob/{id}/runs", guard(handleListCronjobRuns(deps.CronjobStore)))
-	}
-
-	// — backup (Google Drive) ———————————————————————————————————————————————
-	if deps.Backup != nil {
-		registerBackupRoutes(mux, deps.Backup, deps.Hub, deps.Dir, deps.Flags)
 	}
 
 	// — health ———————————————————————————————————————————————————————————————
