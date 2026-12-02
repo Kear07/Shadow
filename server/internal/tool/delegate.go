@@ -199,7 +199,7 @@ func (t *DelegateTool) Execute(ctx context.Context, params json.RawMessage) (*Re
 
 	// Resolve the caller agent (who is proposing the delegation).
 	callerName := "Ghost"
-	callerEmoji := ""
+	callerEmoji := "🐺"
 	if callerID := AgentIDFromContext(ctx); callerID != "" {
 		if caller, callerErr := t.agents.GetAgent(callerID); callerErr == nil {
 			callerName = caller.Name
