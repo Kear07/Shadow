@@ -396,7 +396,7 @@ func (h *SSEHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
 
-	ch := make(chan SSEEvent, 256)
+	ch := make(chan SSEEvent, ringBufferCapacity)
 
 	// Enviar retry hint pro cliente (3s de intervalo de reconexão sugerido)
 	if _, err := fmt.Fprintf(w, "retry: 3000\n\n"); err != nil {
