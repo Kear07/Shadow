@@ -130,6 +130,21 @@ func resolveAgainst(p, directory string) string {
 	return path.Join(base, strings.ReplaceAll(p, `\`, "/"))
 }
 
+// escapesDirectory reports whether p, already resolved against directory,
+// points outside it. A relative path that climbs out of the session folder is
+// treated as sensitive even when it does not land in a known system folder.
+func escapesDirectory(p, directory string) bool {
+	if p == "" || directory == "" {
+		return false
+	}
+	base := path.Clean(strings.ReplaceAll(directory, `\`, "/"))
+	target := path.Clean(strings.ReplaceAll(p, `\`, "/"))
+	if base == "/" || base == "." {
+		return false
+	}
+	return target != base && !strings.HasPrefix(target, base+"/")
+}
+
 // resolveSymlinks follows symlinks when the path or its parent exists, so a
 // link inside the workspace that points at a system folder is still caught.
 // It is best effort: a path that does not exist is returned unchanged, and a
@@ -166,7 +181,14 @@ func sensitivePathInCall(toolName, toolInput, directory string) (string, bool) {
 		if !ok || strings.TrimSpace(raw) == "" {
 			continue
 		}
-		if IsSensitivePath(resolveSymlinks(resolveAgainst(raw, directory))) {
+		resolved := resolveSymlinks(resolveAgainst(raw, directory))
+		if IsSensitivePath(resolved) {
+			return raw, true
+		}
+		// A relative path that climbs out of the session folder can reach
+		// anything on the machine, so it is asked about even when it does not
+		// land in a known system folder.
+		if !isAbsolutePath(raw) && escapesDirectory(resolved, directory) {
 			return raw, true
 		}
 	}
