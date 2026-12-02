@@ -48,9 +48,11 @@ coverage:
 	@go tool cover -func=coverage.out
 
 ## Gerar documentação OpenAPI (swagger.json + swagger.yaml)
+## A saída é artefato de build: docs/ não é versionado (ver .gitignore).
 docs:
 	@command -v swag >/dev/null 2>&1 || { echo "Instale o swag: go install github.com/swaggo/swag/cmd/swag@latest"; exit 1; }
 	@go mod download golang.org/x/text 2>/dev/null || true
+	@mkdir -p docs
 	swag init -g cmd/ghost-server/main.go -o docs --parseInternal --parseDependency
 	@rm -f docs/docs.go
 	@echo "✔ Docs gerados em docs/swagger.json e docs/swagger.yaml"
