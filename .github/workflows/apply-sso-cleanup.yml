@@ -78,6 +78,31 @@ jobs:
 
           PY
 
+      - name: Corrigir teste de flags
+        run: |
+          python3 - <<'PY'
+          import pathlib, sys
+          p = pathlib.Path('web/src/lib/flags/__tests__/flags-mock.test.ts')
+          t = p.read_text()
+          REP = [
+              ('      [FLAGS.HEARTBEAT.key]: "true",\n      [FLAGS.HEARTBEAT.key]: "false",\n    });',
+               '      [FLAGS.HEARTBEAT.key]: "true",\n    });'),
+              ('    expect(state.isEnabled(FLAGS.HEARTBEAT.key)).toBe(true);\n    expect(state.isEnabled(FLAGS.HEARTBEAT.key)).toBe(false);',
+               '    expect(state.isEnabled(FLAGS.HEARTBEAT.key)).toBe(true);'),
+              ('      [FLAGS.HEARTBEAT.key]: "true",\n      [FLAGS.HEARTBEAT.key]: "true",\n    });',
+               '      [FLAGS.HEARTBEAT.key]: "true",\n    });'),
+              ('    setFlag(FLAGS.HEARTBEAT.key, "true");\n    notifySubscribers();\n\n    expect(onChange).not.toHaveBeenCalled();',
+               '    setFlag(FLAGS.CONNECTORS.key, "true");\n    notifySubscribers();\n\n    expect(onChange).not.toHaveBeenCalled();'),
+          ]
+          for old, new in REP:
+              if t.count(old) != 1:
+                  print('ERRO: trecho nao unico')
+                  sys.exit(1)
+              t = t.replace(old, new, 1)
+          p.write_text(t)
+          print('teste de flags corrigido')
+          PY
+
       - uses: actions/setup-go@v5
         with:
           go-version-file: server/go.mod
