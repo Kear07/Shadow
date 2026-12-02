@@ -1,6 +1,8 @@
 name: Remover backup do Drive
 
 on:
+  push:
+    branches: [chore/remove-drive-backup]
   workflow_dispatch:
 
 permissions:
