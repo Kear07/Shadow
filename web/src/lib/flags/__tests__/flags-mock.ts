@@ -14,7 +14,7 @@
  *   vi.mock("@/store/flagsStore", () => mock);
  *
  *   // In tests:
- *   enableFlag(FLAGS.SSO.key);           // flip a flag
+ *   enableFlag(FLAGS.HEARTBEAT.key);           // flip a flag
  *   setFlag(FLAGS.BANNED_PLUGINS.key, '["a"]');  // set JSON value
  *   notifySubscribers();                 // trigger store-to-store subscriptions
  */

@@ -290,10 +290,6 @@ export interface ElectronWindow extends Window {
     // Setup wizard
     setSetupMode?: () => Promise<void>;
     exitSetupMode?: () => Promise<void>;
-    // SSO (Google OAuth 2.0) — token storage via safeStorage
-    ssoSaveToken?: (refreshToken: string) => Promise<void>;
-    ssoLoadToken?: () => Promise<string | null>;
-    ssoClearToken?: () => Promise<void>;
   };
 }
 

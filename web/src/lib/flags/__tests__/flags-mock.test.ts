@@ -6,12 +6,10 @@ describe("createFlagsMock — factory de mock para flags", () => {
   it("deve criar mock com flags iniciais", () => {
     const { mock } = createFlagsMock({
       [FLAGS.HEARTBEAT.key]: "true",
-      [FLAGS.SSO.key]: "false",
     });
 
     const state = mock.useFlagsStore.getState();
     expect(state.isEnabled(FLAGS.HEARTBEAT.key)).toBe(true);
-    expect(state.isEnabled(FLAGS.SSO.key)).toBe(false);
   });
 
   it("deve retornar default da definição quando flag não setada", () => {
@@ -37,11 +35,11 @@ describe("createFlagsMock — factory de mock para flags", () => {
   it("enableFlag / disableFlag devem funcionar como shortcuts", () => {
     const { mock, enableFlag, disableFlag } = createFlagsMock();
 
-    enableFlag(FLAGS.SSO.key);
-    expect(mock.useFlagsStore.getState().isEnabled(FLAGS.SSO.key)).toBe(true);
+    enableFlag(FLAGS.HEARTBEAT.key);
+    expect(mock.useFlagsStore.getState().isEnabled(FLAGS.HEARTBEAT.key)).toBe(true);
 
-    disableFlag(FLAGS.SSO.key);
-    expect(mock.useFlagsStore.getState().isEnabled(FLAGS.SSO.key)).toBe(false);
+    disableFlag(FLAGS.HEARTBEAT.key);
+    expect(mock.useFlagsStore.getState().isEnabled(FLAGS.HEARTBEAT.key)).toBe(false);
   });
 
   it("stringValue deve retornar valor string da flag", () => {
@@ -91,7 +89,7 @@ describe("createFlagsMock — factory de mock para flags", () => {
     const onChange = vi.fn();
     mock.subscribeToFlag(FLAGS.HEARTBEAT.key, onChange);
 
-    setFlag(FLAGS.SSO.key, "true");
+    setFlag(FLAGS.CONNECTORS.key, "true");
     notifySubscribers();
 
     expect(onChange).not.toHaveBeenCalled();
@@ -114,7 +112,6 @@ describe("createFlagsMock — factory de mock para flags", () => {
   it("setFlags deve substituir todas as flags", () => {
     const { mock, setFlags } = createFlagsMock({
       [FLAGS.HEARTBEAT.key]: "true",
-      [FLAGS.SSO.key]: "true",
     });
 
     setFlags({ [FLAGS.CONNECTORS.key]: "true" });

@@ -1275,63 +1275,6 @@ export interface PluginBridgeAPI {
 }
 
 
-// ─── SSO / Google OAuth 2.0 ──────────────────────────────────────────────────
-
-/** Status da conexão SSO */
-export type SSOConnectionStatus = 'connected' | 'expired' | 'disconnected';
-
-/** Dados do usuário SSO vindos do id_token do Google */
-export interface SSOUser {
-  /** Nome completo (claim "name") */
-  name: string;
-  /** Email corporativo (claim "email") */
-  email: string;
-  /** Subject identifier único (claim "sub") */
-  sub: string;
-  /** Hosted Domain — domínio corporativo (claim "hd", ex: "picpay.com") */
-  hd: string;
-  /** URL do avatar do Google (claim "picture", scope "profile"). Pode ser undefined se ausente. */
-  picture?: string;
-}
-
-/** Resposta de GET /auth/sso/status */
-export interface SSOStatusResponse {
-  enabled: boolean;
-  status: SSOConnectionStatus;
-  user: SSOUser | null;
-  /** Timestamp de expiração do access token (unix ms). Null se desconectado. */
-  expiresAt: number | null;
-  /** Client ID do Google OAuth (omitido quando flag OFF). */
-  clientId?: string;
-}
-
-/** Request body de POST /auth/sso/login */
-export interface SSOLoginRequest {
-  /** Authorization code do PKCE flow */
-  code: string;
-  /** Code verifier do PKCE */
-  codeVerifier: string;
-  /** Redirect URI usada no authorize (deve bater) */
-  redirectUri: string;
-}
-
-/** Response de POST /auth/sso/login e POST /auth/sso/restore */
-export interface SSOLoginResponse {
-  user: SSOUser;
-  /** Access token (para API calls futuras, se necessário) */
-  accessToken: string;
-  /** Refresh token (para persistir via safeStorage) */
-  refreshToken: string;
-  /** Expiração do access token (unix ms) */
-  expiresAt: number;
-}
-
-/** Request body de POST /auth/sso/restore */
-export interface SSORestoreRequest {
-  refreshToken: string;
-}
-
-
 // ─── HubAI Stubs (removed in Shadow, kept for type compatibility) ────
 /** @deprecated HubAI removed in Shadow */
 export interface HubAIAgent { id: string; name: string; description: string; model?: string; }
@@ -1341,4 +1284,3 @@ export interface HubAILLMModel { model: string; name: string; }
 export interface HubAITab { tab_id: string; title: string; type: string; type_id: string; created_at: string; updated_at: string; }
 /** @deprecated HubAI removed in Shadow */
 export interface HubAITabMessage { message_id: string; message: string; type: string; }
-/** @deprecated SSO removed in Shadow */

@@ -63,9 +63,6 @@ vi.mock('@/store/ghostConfigStore', () => ({
 vi.mock('@/store/settingsStore', () => ({
   useSettingsStore: { getState: () => ({ enableDebugPanel: false }) },
 }))
-vi.mock('@/features/sso/store/ssoStore', () => ({
-  useSSOStore: { getState: () => ({ setFromSSE: vi.fn() }) },
-}))
 vi.mock('@/features/workflow/workflowStore', () => ({
   useWorkflowStore: {
     getState: () => ({

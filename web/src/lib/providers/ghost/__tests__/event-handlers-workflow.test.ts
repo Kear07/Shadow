@@ -71,9 +71,6 @@ vi.mock('@/store/ghostConfigStore', () => ({
 vi.mock('@/store/flagsStore', () => ({
   useFlagsStore: { getState: () => ({ handleFlagsEvent: vi.fn() }) },
 }));
-vi.mock('@/features/sso/store/ssoStore', () => ({
-  useSSOStore: { getState: () => ({ setFromSSE: vi.fn() }) },
-}));
 vi.mock('@/features/nitroapps-builder/store/selected-agent', () => ({
   getSelectedAgentId: () => null,
 }));

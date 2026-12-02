@@ -7,7 +7,7 @@
 //	@contact.name	Shadow
 //	@contact.url	https://github.com/Kear07/shadow
 //
-//	@host		localhost:4078
+//	@host		localhost:4080
 //	@BasePath	/
 //
 //	@accept		json
@@ -577,7 +577,6 @@ func main() {
 		Preferences:           store,
 		LogFile:              logFileWriter,
 		Flags:                flagsMgr,
-		AuthChain:            nil,
 		Debug:                *debug,
 		Dir:                  *dir,
 		OnTokenSaved: func(_ string) {},  // no-op: Copilot removed

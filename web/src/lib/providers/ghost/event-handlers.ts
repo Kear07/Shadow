@@ -27,11 +27,9 @@ import { setSuppressLoadMessages, sendDesktopNotification } from "@/store/chat/h
 import { playSound } from "@/lib/sounds";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useGhostConfigStore } from "@/store/ghostConfigStore";
-import { useSSOStore } from "@/features/sso/store/ssoStore";
 import { useWorkflowStore } from "@/features/workflow/workflowStore";
 import { useBackupStore } from "@/store/backupStore";
 import { getActiveBridge } from "@/store/providerStore";
-import type { SSOStatusResponse } from "@/features/sso/types";
 import type { StreamingState } from "./streaming-state";
 import { convertToolPart } from "./converters";
 import type {
@@ -181,9 +179,6 @@ function handleSpecialEvent(
     case "heartbeat.auto-disabled":
       globalThis.dispatchEvent(new Event("heartbeat-refresh"));
       void useGhostConfigStore.getState().loadFromDisk();
-      break;
-    case "sso.status_changed":
-      useSSOStore.getState().setFromSSE(eventProps as unknown as SSOStatusResponse);
       break;
 
     // ── backup events ──
