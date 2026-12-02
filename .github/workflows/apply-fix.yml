@@ -1,0 +1,120 @@
+name: Apply fix
+on:
+  push:
+    branches: [feat/ghost-server-main]
+    paths:
+      - .github/workflows/apply-fix.yml
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/ghost-server-main
+      - name: Apply patches
+        run: |
+          python3 - <<'PY'
+          import pathlib
+
+          def patch(path, old, new):
+              p = pathlib.Path(path)
+              s = p.read_text()
+              assert s.count(old) == 1, (path, s.count(old))
+              p.write_text(s.replace(old, new))
+
+          patch('server/internal/tool/delegate.go',
+                'callerEmoji := ""',
+                'callerEmoji := "\U0001F43A"')
+
+          SSE = 'server/internal/api/sse.go'
+
+          patch(SSE,
+                '\tstopCh    chan struct{}\n\tstopOnce  sync.Once\n\tstartOnce sync.Once\n}',
+                '\tstopCh    chan struct{}\n\tstopOnce  sync.Once\n\tstartOnce sync.Once\n\n'
+                '\t// dropLogMu/dropLogAt limitam o WARN de "channel full" a 1 por segundo por\n'
+                '\t// diretório, pra que um cliente lento não encha o log com um aviso por evento.\n'
+                '\tdropLogMu sync.Mutex\n\tdropLogAt map[string]time.Time\n}')
+
+          patch(SSE,
+                '\treturn &SSEHub{\n\t\tclients: make(map[string]map[chan SSEEvent]struct{}),\n\t\tstopCh:  make(chan struct{}),\n\t\tringBuf: NewRingBuffer(ringBufferCapacity),\n\t}',
+                '\treturn &SSEHub{\n\t\tclients:   make(map[string]map[chan SSEEvent]struct{}),\n\t\tstopCh:    make(chan struct{}),\n\t\tringBuf:   NewRingBuffer(ringBufferCapacity),\n\t\tdropLogAt: make(map[string]time.Time),\n\t}')
+
+          patch(SSE,
+                '\t\t\tcase <-timer.C:\n\t\t\t\tslog.Error("sse CRITICAL event dropped after timeout",\n\t\t\t\t\t"type", event.Type, "directory", directory, "timeout", timeout)\n\t\t\t}\n\t\t} else {\n\t\t\tslog.Warn("sse client channel full, dropping event", "directory", directory, "type", event.Type)\n\t\t}',
+                '\t\t\tcase <-timer.C:\n\t\t\t\tslog.Error("sse CRITICAL event dropped after timeout",\n\t\t\t\t\t"type", event.Type, "directory", directory, "timeout", timeout)\n'
+                '\t\t\t\t// O cliente não aceitou um evento crítico: em vez de deixá-lo\n'
+                '\t\t\t\t// registrado com o buffer cheio (o que faria todo Broadcast\n'
+                '\t\t\t\t// crítico futuro pagar o timeout de novo) e de deixar o handler\n'
+                '\t\t\t\t// preso até o ticker de órfãos de 60s, ele é expulso. O canal é\n'
+                '\t\t\t\t// fechado, o handler sai na hora e o cliente reconecta com\n'
+                '\t\t\t\t// Last-Event-ID, recebendo o replay do ring buffer.\n'
+                '\t\t\t\th.evictClient(directory, ch)\n'
+                '\t\t\t}\n\t\t} else {\n\t\t\th.logDrop(directory, event.Type)\n\t\t}')
+
+          EVICT = (
+              '// evictClient remove o cliente do hub e fecha o canal. Usado quando o\n'
+              '// cliente não aceita um evento crítico dentro do backpressureTimeout.\n'
+              '//\n'
+              '// O close acontece sob o write lock e só quando o canal ainda está\n'
+              '// registrado, então não há close duplo. Um Broadcast que já tinha o canal\n'
+              '// no snapshot pode tentar enviar depois do close; sendToClient tem recover\n'
+              '// pra isso.\n'
+              'func (h *SSEHub) evictClient(directory string, ch chan SSEEvent) {\n'
+              '\th.mu.Lock()\n'
+              '\tdefer h.mu.Unlock()\n'
+              '\n'
+              '\tset, ok := h.clients[directory]\n'
+              '\tif !ok {\n'
+              '\t\treturn\n'
+              '\t}\n'
+              '\tif _, exists := set[ch]; !exists {\n'
+              '\t\treturn\n'
+              '\t}\n'
+              '\tdelete(set, ch)\n'
+              '\th.totalClients.Add(-1)\n'
+              '\tif len(set) == 0 {\n'
+              '\t\tdelete(h.clients, directory)\n'
+              '\t}\n'
+              '\tclose(ch)\n'
+              '\tslog.Warn("sse client evicted: critical event not accepted within timeout", "directory", directory)\n'
+              '}\n'
+              '\n'
+              '// logDrop registra o descarte de um evento normal no máximo 1x por segundo\n'
+              '// por diretório. Sem isso, um cliente lento gera um WARN por evento\n'
+              '// descartado e enche o log (dezenas de milhares de linhas num burst).\n'
+              'func (h *SSEHub) logDrop(directory, eventType string) {\n'
+              '\th.dropLogMu.Lock()\n'
+              '\tnow := time.Now()\n'
+              '\tlast, seen := h.dropLogAt[directory]\n'
+              '\tif seen && now.Sub(last) < time.Second {\n'
+              '\t\th.dropLogMu.Unlock()\n'
+              '\t\treturn\n'
+              '\t}\n'
+              '\th.dropLogAt[directory] = now\n'
+              '\th.dropLogMu.Unlock()\n'
+              '\n'
+              '\tslog.Warn("sse client channel full, dropping event", "directory", directory, "type", eventType)\n'
+              '}\n'
+              '\n'
+          )
+
+          patch(SSE, '// ServeHTTP trata GET /event', EVICT + '// ServeHTTP trata GET /event')
+
+          empty = pathlib.Path('web/src/components/chat/session-sidebar/__tests__/ConnectorsTabContent.test.tsx')
+          if empty.exists():
+              empty.unlink()
+          PY
+      - name: Commit
+        run: |
+          git config user.name "shadow-bot"
+          git config user.email "shadow-bot@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "nada a commitar"
+            exit 0
+          fi
+          git commit -m "fix: expulsa cliente SSE travado, emoji de fallback do delegate e remove teste vazio"
+          git push origin HEAD:feat/ghost-server-main
