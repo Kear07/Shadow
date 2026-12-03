@@ -10,23 +10,15 @@
 
 ### Windows
 
-```powershell
-git clone git@github.com:Kear07/shadow.git
-cd shadow
-.\start.ps1
-```
-
-> Or just **double-click `start.cmd`** in the repo root — same thing, no PowerShell policy headaches.
-
-The first run builds the native launcher (Go), installs `web/` deps, starts both servers, and opens your browser at http://localhost:3001. Subsequent runs are instant — `start.ps1` only rebuilds the launcher when its source changed.
-
-**Want a 1-click desktop shortcut?**
+**One click, from nothing:** double-click `install.cmd` in the repo root. It downloads the repo if it is not there, installs Go and Node with winget, refreshes the session PATH, creates the Desktop shortcut and starts Shadow. It prints numbered steps, a progress bar and the elapsed time, so the window never sits silent.
 
 ```powershell
-.\scripts\install-shortcut.ps1
+irm https://raw.githubusercontent.com/Kear07/Shadow/main/scripts/install.ps1 | iex
 ```
 
-Creates `Shadow.lnk` on your Desktop pointing to `start.cmd`.
+Same installer without downloading the ZIP first.
+
+The first run builds the native launcher (Go), installs `web/` deps, starts both servers, and opens your browser at http://localhost:3001. After that, open Shadow from the Desktop shortcut, which points to `install.cmd`. `start.ps1` and `start.cmd` still exist, but only as internals the installer calls: do not use them directly.
 
 ### macOS / Linux
 
@@ -81,12 +73,14 @@ shadow/
 ├── server/                     ghost-server (Go 1.26 · SQLite · MCP)
 ├── cmd/shadow-launcher/        Native Go launcher → shadow.exe / shadow
 ├── scripts/
+│   ├── install.ps1                The installer itself (steps, progress, logo)
 │   ├── launch.sh               Mac/Linux entrypoint
-│   ├── launch.bat              Windows entrypoint (winget installs missing deps)
+│   ├── launch.bat                 Alias for install.cmd (kept for old shortcuts)
 │   └── install-shortcut.ps1    Creates Desktop shortcut on Windows
+├── install.cmd                    Windows: the only entry point (double-click)
 ├── .github/workflows/ci.yml    Go tests · Web lint + test + build · launcher (3 OS)
-├── start.ps1                   Windows entrypoint (builds + runs launcher)
-└── start.cmd                   Double-click wrapper around start.ps1
+├── start.ps1                      Windows internal (builds + runs the launcher)
+└── start.cmd                      Windows internal (wrapper around start.ps1)
 ```
 
 **Frontend** — Chat interface with streaming markdown (Streamdown), plugin sidebar, customizable agents, 10 color themes (dark/light variants).
@@ -101,7 +95,7 @@ shadow/
 
 ## Features
 
-- **Multi-provider AI** — Copilot, OpenAI, Anthropic, Google Gemini, Ollama, OpenRouter (free), Arena
+- **Multi-provider AI** — GitHub Copilot, OpenAI, Anthropic, Google Gemini, Ollama (local) and OpenRouter (free tier only); Arena compares models side by side
 - **Agents** — Custom personas with their own skills, tone, and behavior sliders
 - **Skills** — Modular knowledge packs (lazy-loaded into the prompt)
 - **Plans** — Persistent plan documents for complex tasks
@@ -116,15 +110,17 @@ shadow/
 
 ## AI Providers
 
-| Provider | Setup |
-|---|---|
-| **GitHub Copilot** | Pre-configured — works out of the box |
-| **Anthropic** | Add API key in Settings |
-| **OpenAI** | Add API key in Settings |
-| **Google Gemini** | Add API key in Settings |
-| **Ollama** | Run Ollama locally, auto-detected |
-| **OpenRouter (free)** | Modelos gratuitos do OpenRouter |
-| **Arena** | Comparação entre modelos (`POST /arena/run`) |
+| Provider (id) | Setup | Default model |
+|---|---|---|
+| **GitHub Copilot** (`github-copilot`) | Pre-configured: token baked in, override with `GITHUB_TOKEN` or the `github-copilot` entry in `auth.json` | Models come from the Copilot API |
+| **OpenAI** (`openai`) | `OPENAI_API_KEY` | `gpt-4o` |
+| **Anthropic** (`anthropic`) | `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY`; a key saved in `auth.json` wins over both | `claude-sonnet-4-5` |
+| **Google Gemini** (`google`) | `GOOGLE_API_KEY` or `GEMINI_API_KEY` | `gemini-2.5-pro-preview-05-06` |
+| **Ollama** (`ollama`) | Local server at `localhost:11434`, no key | First model installed locally |
+| **OpenRouter (free)** (`openrouter_free`) | Key saved in Settings (`auth.json`), no env var; only `:free` models are accepted | First free model OpenRouter lists |
+
+`POST /arena/run` is not a provider: it runs the same prompt through several models and returns the results side by side.
+
 
 ---
 
@@ -136,7 +132,7 @@ shadow/
 | **Node.js** | 18.18+ | Frontend (o CI usa 22) |
 | **Git** | any | Version control |
 
-Nothing installs these for you on Windows when you use `start.ps1`: it checks for `go` and stops with a link to https://go.dev/dl/ when it is missing. `scripts/launch.bat` is the exception: it tries `winget install` for Git, Go and Node when they are missing. On macOS and Linux, `scripts/launch.sh` tries `brew install` for whatever is missing and exits if Homebrew is not there. The launcher itself only installs the `web/` npm deps.
+On Windows, `install.cmd` installs Go and Node with `winget` when they are missing and refreshes the session PATH; `scripts/launch.bat` is a thin alias for it. On macOS and Linux, `scripts/launch.sh` tries `brew install` for whatever is missing and exits if Homebrew is not there. The launcher itself only installs the `web/` npm deps.
 
 ---
 
@@ -191,11 +187,11 @@ The file API (`web/src/app/api/files/`) is sandboxed. `SHADOW_FS_ROOTS` lists th
 
 **Terminal looks broken after a while (boxes/borders garbled)**
 
-You're using `cmd.exe`, which has poor Unicode/ANSI support. Run via `start.ps1` — it prefers Windows Terminal automatically. If you don't have it, install from the Microsoft Store (free).
+You're using `cmd.exe`, which has poor Unicode/ANSI support. Run via `install.cmd` — it prefers Windows Terminal automatically. If you don't have it, install from the Microsoft Store (free).
 
 **`shadow.exe` is locked / can't rebuild**
 
-Shadow is still running. Close it first (Ctrl+C in the launcher window or `make stop`), then rebuild with `make launcher` or `start.ps1 -Rebuild`.
+Shadow is still running. Close it first (Ctrl+C in the launcher window or `make stop`), then rebuild with `make launcher`.
 
 **Ports 3001 or 4080 already in use**
 
@@ -203,7 +199,7 @@ The launcher kills stale processes on those ports automatically. If something el
 
 **`go: command not found` / `node: command not found`**
 
-`start.ps1` stops and points to the download page; it does not install anything. On macOS/Linux, `scripts/launch.sh` tries Homebrew first. Install manually:
+`install.cmd` installs Go and Node with winget; when it cannot, it points to the download page. On macOS/Linux, `scripts/launch.sh` tries Homebrew first. Install manually:
 
 - Go — https://go.dev/dl/
 - Node — https://nodejs.org/
