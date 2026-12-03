@@ -95,7 +95,7 @@ shadow/
 
 ## Features
 
-- **Multi-provider AI** — GitHub Copilot, OpenAI, Anthropic, Google Gemini, Ollama (local) and OpenRouter (free tier only); Arena compares models side by side
+- **Two providers** — Ollama (local, no key) and OpenRouter (free tier only); Arena compares models side by side
 - **Agents** — Custom personas with their own skills, tone, and behavior sliders
 - **Skills** — Modular knowledge packs (lazy-loaded into the prompt)
 - **Plans** — Persistent plan documents for complex tasks
@@ -112,11 +112,7 @@ shadow/
 
 | Provider (id) | Setup | Default model |
 |---|---|---|
-| **GitHub Copilot** (`github-copilot`) | Pre-configured: token baked in, override with `GITHUB_TOKEN` or the `github-copilot` entry in `auth.json` | Models come from the Copilot API |
-| **OpenAI** (`openai`) | `OPENAI_API_KEY` | `gpt-4o` |
-| **Anthropic** (`anthropic`) | `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY`; a key saved in `auth.json` wins over both | `claude-sonnet-4-5` |
-| **Google Gemini** (`google`) | `GOOGLE_API_KEY` or `GEMINI_API_KEY` | `gemini-2.5-pro-preview-05-06` |
-| **Ollama** (`ollama`) | Local server at `localhost:11434`, no key | First model installed locally |
+| **Ollama** (`ollama`) | Local server at `localhost:11434`, no key. Only lists models when Ollama is running and has at least one model pulled | First model installed locally |
 | **OpenRouter (free)** (`openrouter_free`) | Key saved in Settings (`auth.json`), no env var; only `:free` models are accepted | First free model OpenRouter lists |
 
 `POST /arena/run` is not a provider: it runs the same prompt through several models and returns the results side by side.

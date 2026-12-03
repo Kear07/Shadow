@@ -19,15 +19,37 @@ function readAppVersion(): string {
   }
 }
 
+/**
+ * Destino do proxy /ghost/*.
+ *
+ * Uma URL relativa aqui viraria loop (o Next chamando a si mesmo), entao ela
+ * cai no padrao. GHOST_SERVER_URL existe para o caso de o ghost-server rodar
+ * em outra porta ou em outra maquina.
+ */
+function ghostTarget(): string {
+  const raw = (process.env.GHOST_SERVER_URL || process.env.NEXT_PUBLIC_GHOST_URL || '').trim();
+  if (!raw || raw.startsWith('/')) return 'http://127.0.0.1:4080';
+  return raw.replace(/\/+$/, '');
+}
+
 const nextConfig: NextConfig = {
   distDir: process.env.NEXT_DIST_DIR || '.next',
   env: {
     NEXT_PUBLIC_APP_VERSION: readAppVersion(),
   },
-  images: { unoptimized: true },
+  images: {
+    unoptimized: true,
+  },
   devIndicators: false,
-  allowedDevOrigins: [
-    '127.0.0.1', 'localhost'],
+  allowedDevOrigins: ['127.0.0.1', 'localhost'],
+  async rewrites() {
+    return [
+      {
+        source: '/ghost/:path*',
+        destination: `${ghostTarget()}/:path*`,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

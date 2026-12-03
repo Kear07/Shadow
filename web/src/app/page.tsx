@@ -53,7 +53,7 @@ type ServiceStatus = 'waiting' | 'checking' | 'ok' | 'error';
 
 /** Parse auth response data to check if any provider is authenticated */
 function isAnyProviderAuthenticated(data: Record<string, { authenticated?: boolean }>): boolean {
-  return data['github-copilot']?.authenticated === true || data['anthropic']?.authenticated === true;
+  return data['ollama']?.authenticated === true || data['openrouter_free']?.authenticated === true;
 }
 
 /** Attempt a single server auth check. Returns null if should retry. */

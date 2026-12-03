@@ -1,9 +1,10 @@
 /**
  * Testes de constants.ts — getAvailableModels, getDefaultModelId.
  *
- * Cobertura: bridge null, bridge sem modelos, bridge com modelos,
- * getDefaultModelId com e sem bridge.
+ * Comportamento novo: sem FALLBACK_MODELS. Quando o bridge não carregou
+ * modelos, a lista volta vazia e a UI mostra o estado vazio.
  */
+
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 
 const mockGetActiveBridge = vi.fn();
@@ -12,62 +13,31 @@ vi.mock('@/store/providerStore', () => ({
   getActiveBridge: () => mockGetActiveBridge(),
 }));
 
-import {
-  getAvailableModels,
-  getDefaultModelId,
-} from '../constants';
+import { getAvailableModels, getDefaultModelId, SUPPORTED_PROVIDERS } from '../constants';
 
-describe('constants — getAvailableModels (fallback)', () => {
+describe('constants — getAvailableModels (sem fallback estático)', () => {
   beforeEach(() => {
     mockGetActiveBridge.mockReset();
   });
 
-  it('deve exportar lista de fallback com pelo menos 3 modelos', () => {
+  it('deve retornar lista vazia quando o bridge é null', () => {
     mockGetActiveBridge.mockReturnValue(null);
-    const fallback = getAvailableModels();
-    expect(fallback.length).toBeGreaterThanOrEqual(3);
+    expect(getAvailableModels()).toEqual([]);
   });
 
-  it('cada modelo fallback deve ter id, label e description', () => {
-    mockGetActiveBridge.mockReturnValue(null);
-    const fallback = getAvailableModels();
-    for (const model of fallback) {
-      expect(model.id).toBeTruthy();
-      expect(model.label).toBeTruthy();
-      expect(typeof model.description).toBe('string');
-    }
+  it('deve retornar lista vazia quando o bridge existe mas models.getAll() é vazio', () => {
+    mockGetActiveBridge.mockReturnValue({ models: { getAll: () => [] } });
+    expect(getAvailableModels()).toEqual([]);
   });
 
-  it('deve conter pelo menos um modelo com thinking=true', () => {
-    mockGetActiveBridge.mockReturnValue(null);
-    const fallback = getAvailableModels();
-    const thinkingModel = fallback.find((m) => m.thinking === true);
-    expect(thinkingModel).toBeDefined();
+  it('deve manter só os dois providers do produto', () => {
+    expect([...SUPPORTED_PROVIDERS]).toEqual(['ollama', 'openrouter_free']);
   });
 });
 
 describe('constants — getAvailableModels (bridge)', () => {
   beforeEach(() => {
     mockGetActiveBridge.mockReset();
-  });
-
-  it('deve retornar fallback quando bridge é null', () => {
-    mockGetActiveBridge.mockReturnValue(null);
-    const models = getAvailableModels();
-    expect(models.length).toBeGreaterThanOrEqual(3);
-  });
-
-  it('deve retornar fallback quando bridge existe mas models.getAll() retorna vazio', () => {
-    mockGetActiveBridge.mockReturnValue({
-      models: { getAll: () => [] },
-    });
-    mockGetActiveBridge.mockReturnValueOnce(null);
-    const fallback = getAvailableModels();
-    mockGetActiveBridge.mockReturnValue({
-      models: { getAll: () => [] },
-    });
-    const models = getAvailableModels();
-    expect(models).toEqual(fallback);
   });
 
   it('deve mapear modelos do bridge quando disponíveis', () => {
@@ -85,12 +55,8 @@ describe('constants — getAvailableModels (bridge)', () => {
         supportsThinking: false,
       },
     ];
-    mockGetActiveBridge.mockReturnValue({
-      models: { getAll: () => bridgeModels },
-    });
-
+    mockGetActiveBridge.mockReturnValue({ models: { getAll: () => bridgeModels } });
     const models = getAvailableModels();
-
     expect(models).toHaveLength(2);
     expect(models[0]).toEqual({
       id: 'test-model-1',
@@ -119,9 +85,24 @@ describe('constants — getAvailableModels (bridge)', () => {
         ],
       },
     });
-
     const models = getAvailableModels();
     expect(models[0].description).toBe('');
+  });
+
+  it('não deve descartar modelos Ollama sem prefixo de provider', () => {
+    mockGetActiveBridge.mockReturnValue({
+      models: {
+        getAll: () => [
+          {
+            id: 'llama3.2:latest',
+            displayName: 'llama3.2',
+            description: null,
+            supportsThinking: false,
+          },
+        ],
+      },
+    });
+    expect(getAvailableModels()).toHaveLength(1);
   });
 });
 
@@ -136,9 +117,7 @@ describe('constants — getDefaultModelId', () => {
   });
 
   it('deve retornar undefined quando bridge.models.getDefault() retorna null', () => {
-    mockGetActiveBridge.mockReturnValue({
-      models: { getDefault: () => null },
-    });
+    mockGetActiveBridge.mockReturnValue({ models: { getDefault: () => null } });
     expect(getDefaultModelId()).toBeUndefined();
   });
 
