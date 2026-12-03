@@ -8,6 +8,7 @@
  * recebido e envia `Last-Event-ID` no header de reconexão para replay de eventos.
  */
 
+import { getAuthToken } from "@/lib/auth-token";
 import { useConnectionStore } from "@/store/connectionStore";
 import type { SSEEvent } from "./types";
 
@@ -80,6 +81,14 @@ export async function startSSEConnection(
     const headers: Record<string, string> = {
       "Accept": "text/event-stream",
     };
+
+    // O /event exige o token rotativo. O stream usa fetch justamente por isso:
+    // um EventSource nativo não manda header Authorization, e o token não pode
+    // ir na URL (vazaria em log, histórico e Referer).
+    const token = await getAuthToken();
+    if (token) {
+      headers["Authorization"] = `Bearer ${token}`;
+    }
 
     // Enviar Last-Event-ID pra replay de eventos perdidos durante desconexão
     if (lastEventId) {
