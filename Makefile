@@ -22,10 +22,10 @@ dev:
 	@echo "   Frontend → http://localhost:$(WEB_PORT)"
 	@echo "   Backend  → http://localhost:$(SHADOW_PORT)"
 	@echo ""
-	@# Backend (ghost-server)
-	@cd server && go run ./cmd/ghost-server/ --port $(SHADOW_PORT) &
-	@# Frontend (Next.js dev)
-	@cd web && npm run dev
+	@# Auth bootstrap compartilhado por backend e frontend (GHOST_AUTH_TOKEN)
+	@TOKEN=$$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"); \
+	cd server && GHOST_AUTH_TOKEN=$$TOKEN go run ./cmd/ghost-server/ --port $(SHADOW_PORT) & \
+	cd web && GHOST_AUTH_TOKEN=$$TOKEN npm run dev
 
 ## Parar processos
 stop:

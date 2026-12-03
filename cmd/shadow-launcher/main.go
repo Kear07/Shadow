@@ -1,6 +1,8 @@
 package main
 
 import (
+	"crypto/rand"
+	"encoding/hex"
 	"fmt"
 	"net/http"
 	"os"
@@ -98,10 +100,19 @@ func main() {
 
 	// --- Step 3: Start ghost-server (pre-built binary, instant start) ---
 	step(3, totalSteps, "Starting ghost-server on :"+serverPort+"...")
+	// Auth bootstrap: the launcher is the only one that knows this value.
+	// The Go server requires it (GHOST_AUTH_TOKEN) and the frontend
+	// exchanges it for a short-lived rotating token.
+	bootstrap, bootErr := newBootstrapToken()
+	if bootErr != nil {
+		stepFail(3, totalSteps, "could not generate auth token")
+		fatal("Failed to generate auth token: " + bootErr.Error())
+	}
 	serverLog := openLog(logDir, "server.log")
 	defer serverLog.Close()
 	serverCmd := exec.Command(serverBin, "--port", serverPort)
 	serverCmd.Dir = filepath.Join(root, "server")
+	serverCmd.Env = append(os.Environ(), "GHOST_AUTH_TOKEN="+bootstrap)
 	serverCmd.Stdout = serverLog
 	serverCmd.Stderr = serverLog
 	if err := serverCmd.Start(); err != nil {
@@ -144,6 +155,9 @@ func main() {
 	defer webLog.Close()
 	webCmd := exec.Command("npm", "run", "dev")
 	webCmd.Dir = webDir
+	// Same bootstrap: the Next.js route /api/auth/bootstrap hands it to the
+	// browser, which exchanges it for a rotating token.
+	webCmd.Env = append(os.Environ(), "GHOST_AUTH_TOKEN="+bootstrap)
 	webCmd.Stdout = webLog
 	webCmd.Stderr = webLog
 	if err := webCmd.Start(); err != nil {
@@ -329,4 +343,14 @@ func splitFields(s string) []string {
 		fields = append(fields, s[start:])
 	}
 	return fields
+}
+
+// newBootstrapToken returns 32 random bytes as hex: the single-use bootstrap
+// the ghost-server accepts in GHOST_AUTH_TOKEN.
+func newBootstrapToken() (string, error) {
+	buf := make([]byte, 32)
+	if _, err := rand.Read(buf); err != nil {
+		return "", err
+	}
+	return hex.EncodeToString(buf), nil
 }

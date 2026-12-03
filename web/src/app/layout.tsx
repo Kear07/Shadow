@@ -10,6 +10,7 @@ import {
 import { ToastContainer } from '@/design-system';
 import { ThemeProvider } from '@/components/ThemeProvider';
 import { ThemeScript } from '@/components/ThemeScript';
+import { AuthProvider } from '@/components/AuthProvider';
 import './globals.css';
 import 'katex/dist/katex.min.css';
 
@@ -127,8 +128,10 @@ export default function RootLayout({
           }
         ` }} />
         <ThemeProvider>
-          {children}
-          <ToastContainer />
+          <AuthProvider>
+            {children}
+            <ToastContainer />
+          </AuthProvider>
         </ThemeProvider>
       </body>
     </html>

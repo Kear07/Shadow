@@ -17,6 +17,7 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"log/slog"
@@ -26,6 +27,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"time"
 
 	"github.com/kear07/ghost-server/defaults"
@@ -58,6 +60,7 @@ func main() {
 	dir := flag.String("dir", defaultDir(), "data directory (config, db, memory)")
 	debug := flag.Bool("debug", false, "enable debug logging")
 	debugDump := flag.Bool("debug-dump", false, "dump full LLM request/response to ~/.shadow/dumps/")
+	insecureNoAuth := flag.Bool("insecure-no-auth", false, "start without token auth (dev only: the API is then open to any local process)")
 	flag.Parse()
 
 	logLevel := slog.LevelInfo
@@ -84,6 +87,23 @@ func main() {
 	// Electron sets SHADOW_ENV_FILE pointing to shadow-server/.env when in dev.
 	// LoadEnvFile does NOT override existing env vars — process env wins.
 	loadEnvFileIfSet()
+
+	// ── auth token rotation (fail closed) ───────────────────────────────
+	// The launcher generates a bootstrap token and passes it in
+	// GHOST_AUTH_TOKEN. Without it the API would be open to any local
+	// process, so the server refuses to start unless the operator opts out
+	// explicitly with --insecure-no-auth.
+	tokenRotator, err := resolveTokenRotator(os.Getenv("GHOST_AUTH_TOKEN"), *insecureNoAuth)
+	if err != nil {
+		slog.Error("auth: refusing to start with an unauthenticated API", "err", err,
+			"hint", "the launcher sets GHOST_AUTH_TOKEN; for local development pass --insecure-no-auth")
+		os.Exit(1)
+	}
+	if tokenRotator != nil {
+		slog.Info("auth: token rotation enabled")
+	} else {
+		slog.Warn("auth: GHOST_AUTH_TOKEN not set and --insecure-no-auth given — the API is unauthenticated")
+	}
 
 	// ── ensure data dir + seed defaults ─────────────────────────────────
 	if err := os.MkdirAll(*dir, 0o755); err != nil {
@@ -590,9 +610,10 @@ func main() {
 			googleProv.UpdateKey(key)
 		},
 		OnSessionDeleted: func(_ string) {}, // no-op: SDK removed
-		Workflow:    wfSvc,
-		OllamaCtl:  ollamaCtl,
-		Cortex:     cortexHandler,
+		Workflow:     wfSvc,
+		OllamaCtl:    ollamaCtl,
+		Cortex:       cortexHandler,
+		TokenRotator: tokenRotator,
 	})
 
 	listenHost := *host
@@ -677,4 +698,19 @@ func main() {
 
 	logFileWriter.Close()
 	slog.Info("bye shadow")
+}
+
+// resolveTokenRotator builds the auth rotator from GHOST_AUTH_TOKEN.
+// It returns (nil, nil) only when the operator explicitly opted out of auth
+// with --insecure-no-auth; an empty token without that flag is an error, so the
+// server fails closed instead of serving an unauthenticated API.
+func resolveTokenRotator(bootstrap string, allowInsecure bool) (*api.TokenRotator, error) {
+	bootstrap = strings.TrimSpace(bootstrap)
+	if bootstrap == "" {
+		if allowInsecure {
+			return nil, nil
+		}
+		return nil, errors.New("GHOST_AUTH_TOKEN is not set")
+	}
+	return api.NewTokenRotator(bootstrap)
 }
