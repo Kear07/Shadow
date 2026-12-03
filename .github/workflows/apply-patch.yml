@@ -36,6 +36,7 @@ jobs:
           python3 .github/.github/patch_b.py
           python3 .github/.github/patch_c.py
           python3 .github/.github/patch_d.py
+          python3 .github/.github/patch_e.py
 
       - name: Build, vet and test
         if: steps.check.outputs.applied == 'no'
