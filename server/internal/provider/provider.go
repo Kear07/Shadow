@@ -152,6 +152,13 @@ type CompletionRequest struct {
 	// server-side conversation state.
 	SessionID string `json:"-"`
 
+	// StableToolNames are the tools that are always present in the request (the
+	// native tool registry). MCP and skill tools are added on top of them and can
+	// change between sessions. Providers that support prompt caching place a
+	// cache breakpoint on the last of these tools so the core block stays cached.
+	// Empty means "no stable core known".
+	StableToolNames []string `json:"-"`
+
 	// Directory is the working directory for the current session.
 	// Used by providers that run tools internally (e.g. Copilot SDK sets it
 	// as the CLI's WorkingDirectory so shell/read/write operate on the right files).

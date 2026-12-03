@@ -1560,9 +1560,60 @@ func TestApplyCacheBreakpoints_ToolsGetCacheOnLast(t *testing.T) {
 		anthropic.NewUserMessage(anthropic.NewTextBlock("what?")),
 	}
 
-	applyCacheBreakpoints(tools, messages)
+	applyCacheBreakpoints(tools, messages, nil)
 
 	// Only the last tool should have cache_control.
+	if tools[0].OfTool.CacheControl.Type != "" {
+		t.Error("first tool should NOT have cache_control")
+	}
+	if tools[1].OfTool.CacheControl.Type != testCacheEphemeral {
+		t.Error("last tool should have cache_control ephemeral")
+	}
+}
+
+func TestApplyCacheBreakpoints_CoreToolGetsCache(t *testing.T) {
+	tools := convertToolsToSDK([]map[string]any{
+		{"function": map[string]any{"name": "read_file", "description": "Read a file", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+		{"function": map[string]any{"name": "write_file", "description": "Write a file", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+		{"function": map[string]any{"name": "zz_mcp_tool", "description": "An MCP tool", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+	})
+
+	// read_file and write_file are the stable core; zz_mcp_tool is added on top.
+	applyCacheBreakpoints(tools, nil, []string{"read_file", "write_file"})
+
+	if tools[0].OfTool.CacheControl.Type != "" {
+		t.Error("first tool should NOT have cache_control")
+	}
+	if tools[1].OfTool.CacheControl.Type != testCacheEphemeral {
+		t.Error("last core tool should have cache_control ephemeral")
+	}
+	if tools[2].OfTool.CacheControl.Type != testCacheEphemeral {
+		t.Error("last tool should have cache_control ephemeral")
+	}
+}
+
+func TestApplyCacheBreakpoints_CoreToolIsLastTool(t *testing.T) {
+	tools := convertToolsToSDK([]map[string]any{
+		{"function": map[string]any{"name": "read_file", "description": "Read a file", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+	})
+
+	// The core tool is already the last tool: no extra breakpoint, no panic.
+	applyCacheBreakpoints(tools, nil, []string{"read_file"})
+
+	if tools[0].OfTool.CacheControl.Type != testCacheEphemeral {
+		t.Error("last tool should have cache_control ephemeral")
+	}
+}
+
+func TestApplyCacheBreakpoints_UnknownCoreToolNoCrash(t *testing.T) {
+	tools := convertToolsToSDK([]map[string]any{
+		{"function": map[string]any{"name": "read_file", "description": "Read a file", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+		{"function": map[string]any{"name": "write_file", "description": "Write a file", "parameters": map[string]any{"type": "object", "properties": map[string]any{}}}},
+	})
+
+	// A core name that is not in the list must not add a breakpoint.
+	applyCacheBreakpoints(tools, nil, []string{"missing_tool"})
+
 	if tools[0].OfTool.CacheControl.Type != "" {
 		t.Error("first tool should NOT have cache_control")
 	}
@@ -1578,7 +1629,7 @@ func TestApplyCacheBreakpoints_PenultimateMessageGetsCache(t *testing.T) {
 		anthropic.NewUserMessage(anthropic.NewTextBlock("third")),
 	}
 
-	applyCacheBreakpoints(nil, messages)
+	applyCacheBreakpoints(nil, messages, nil)
 
 	// Penultimate = messages[1] (assistant with text block).
 	penultimate := messages[1].Content[0]
@@ -1609,8 +1660,8 @@ func TestApplyCacheBreakpoints_NoToolsNoCrash(t *testing.T) {
 	}
 
 	// Should not panic with nil/empty tools.
-	applyCacheBreakpoints(nil, messages)
-	applyCacheBreakpoints([]anthropic.ToolUnionParam{}, messages)
+	applyCacheBreakpoints(nil, messages, nil)
+	applyCacheBreakpoints([]anthropic.ToolUnionParam{}, messages, nil)
 }
 
 func TestApplyCacheBreakpoints_TooFewMessagesNoCrash(t *testing.T) {
@@ -1619,14 +1670,14 @@ func TestApplyCacheBreakpoints_TooFewMessagesNoCrash(t *testing.T) {
 	})
 
 	// 0 messages — should not panic.
-	applyCacheBreakpoints(tools, nil)
-	applyCacheBreakpoints(tools, []anthropic.MessageParam{})
+	applyCacheBreakpoints(tools, nil, nil)
+	applyCacheBreakpoints(tools, []anthropic.MessageParam{}, nil)
 
 	// 1 message — should not set cache on messages (need >= 2).
 	single := []anthropic.MessageParam{
 		anthropic.NewUserMessage(anthropic.NewTextBlock("hello")),
 	}
-	applyCacheBreakpoints(tools, single)
+	applyCacheBreakpoints(tools, single, nil)
 	if single[0].Content[0].OfText != nil && single[0].Content[0].OfText.CacheControl.Type != "" {
 		t.Error("single message should NOT get cache_control")
 	}
@@ -1647,7 +1698,7 @@ func TestApplyCacheBreakpoints_ToolResultMessage(t *testing.T) {
 		anthropic.NewAssistantMessage(anthropic.NewTextBlock("done")),
 	}
 
-	applyCacheBreakpoints(nil, messages)
+	applyCacheBreakpoints(nil, messages, nil)
 
 	// Penultimate = messages[1], which contains a tool result block.
 	penultimate := messages[1].Content[0]
@@ -1674,7 +1725,7 @@ func TestApplyCacheBreakpoints_AssistantWithToolUseBlocks(t *testing.T) {
 		anthropic.NewUserMessage(anthropic.NewToolResultBlock("call_456", "file data", false)),
 	}
 
-	applyCacheBreakpoints(nil, messages)
+	applyCacheBreakpoints(nil, messages, nil)
 
 	// Penultimate = messages[1] (assistant with 2 blocks).
 	penultimateMsg := messages[1]
@@ -1707,7 +1758,7 @@ func TestApplyCacheBreakpoints_WithExtendedThinking(t *testing.T) {
 
 	// Should not panic even if thinking mode is enabled (thinking blocks
 	// aren't in the messages array — they're handled by the API).
-	applyCacheBreakpoints(tools, messages)
+	applyCacheBreakpoints(tools, messages, nil)
 
 	if tools[0].OfTool.CacheControl.Type != testCacheEphemeral {
 		t.Error("tool should have cache_control with thinking enabled")
