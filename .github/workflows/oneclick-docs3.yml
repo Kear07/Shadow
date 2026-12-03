@@ -1,0 +1,368 @@
+name: oneclick-docs3
+on:
+  push:
+    branches: [docs/one-click-install]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply patch
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          def w(path, text):
+              p = Path(path)
+              p.parent.mkdir(parents=True, exist_ok=True)
+              p.write_text(text, encoding="utf-8")
+
+          def sub(path, old, new):
+              p = Path(path)
+              s = p.read_text(encoding="utf-8")
+              if s.count(old) != 1:
+                  raise SystemExit("no unique match in %s: %r" % (path, old[:70]))
+              p.write_text(s.replace(old, new), encoding="utf-8")
+
+          def resub(path, pat, new, flags=re.M):
+              p = Path(path)
+              s = p.read_text(encoding="utf-8")
+              s2, n = re.subn(pat, new, s, flags=flags)
+              if n == 0:
+                  raise SystemExit("no regex match in %s: %s" % (path, pat))
+              p.write_text(s2, encoding="utf-8")
+
+          def soft(path, pat, new, flags=re.M):
+              p = Path(path)
+              s = p.read_text(encoding="utf-8")
+              s2, n = re.subn(pat, new, s, flags=flags)
+              if n == 0:
+                  print("aviso: sem match em %s: %s" % (path, pat))
+                  return
+              p.write_text(s2, encoding="utf-8")
+
+          install_ps = r"""# Shadow - instalador de um clique para Windows.
+          #
+          # Dentro do repo: .\install.cmd (duplo-clique)
+          # Do zero: irm https://raw.githubusercontent.com/Kear07/Shadow/main/scripts/install.ps1 | iex
+          #
+          # O que faz, nesta ordem:
+          # 1. acha ou baixa o repositorio (ZIP do GitHub, sem Git)
+          # 2. instala Go e Node pelo winget quando faltam
+          # 3. atualiza o PATH da sessao (o winget instala, mas o processo atual nao ve)
+          # 4. cria o atalho na Area de Trabalho
+          # 5. inicia o Shadow
+          #
+          # Parametros:
+          # -Dir <pasta>  onde o repo fica (padrao: ~\Shadow)
+          # -NoStart      para depois de instalar, sem iniciar
+          # -NoShortcut   nao cria o atalho
+          # -Check        so mostra o que faria, sem baixar nem instalar nada
+          [CmdletBinding()]
+          param(
+            [string]$Dir = (Join-Path $HOME 'Shadow'),
+            [switch]$NoStart,
+            [switch]$NoShortcut,
+            [switch]$Check
+          )
+
+          $ErrorActionPreference = 'Stop'
+          $Repo = 'Kear07/Shadow'
+          $Branch = 'main'
+          $ZipUrl = "https://github.com/$Repo/archive/refs/heads/$Branch.zip"
+          $Total = 5
+          $StepIndex = 0
+          $StepStart = Get-Date
+          $Started = Get-Date
+
+          function Banner {
+            $frame = '  +----------------------------------------------------------+'
+            $art = @(
+              '   ███████╗██╗  ██╗ █████╗ ██████╗  ██████╗ ██╗    ██╗    ',
+              '   ██╔════╝██║  ██║██╔══██╗██╔══██╗██╔═══██╗██║    ██║    ',
+              '   ███████╗███████║███████║██║  ██║██║   ██║██║ █╗ ██║    ',
+              '   ╚════██║██╔══██║██╔══██║██║  ██║██║   ██║██║███╗██║    ',
+              '   ███████║██║  ██║██║  ██║██████╔╝╚██████╔╝╚███╔███╔╝    ',
+              '   ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝  ╚═════╝  ╚══╝╚══╝     '
+            )
+            Write-Host ''
+            Write-Host $frame -ForegroundColor DarkGray
+            foreach ($l in $art) {
+              Write-Host ('  |' + $l) -ForegroundColor Red -NoNewline
+              Write-Host '|' -ForegroundColor DarkGray
+            }
+            Write-Host ('  |' + '                                                 v2.1.0   ') -ForegroundColor DarkGray -NoNewline
+            Write-Host '|' -ForegroundColor DarkGray
+            Write-Host $frame -ForegroundColor DarkGray
+            Write-Host ''
+          }
+
+          function Step([string]$Msg) {
+            $script:StepIndex++
+            $el = [int]((Get-Date) - $script:Started).TotalSeconds
+            $bar = ('#' * $script:StepIndex).PadRight($script:Total, '-')
+            Write-Host ''
+            Write-Host ("  [" + $bar + "] " + $script:StepIndex + "/" + $script:Total + "  " + $Msg + "  (" + $el + "s)") -ForegroundColor Cyan
+            $script:StepStart = Get-Date
+          }
+
+          function Doing([string]$Msg) {
+            $el = [int]((Get-Date) - $script:StepStart).TotalSeconds
+            Write-Host ("     ... " + $Msg + "  (" + $el + "s)") -ForegroundColor DarkGray
+          }
+
+          function Ok([string]$Msg) {
+            $el = [int]((Get-Date) - $script:StepStart).TotalSeconds
+            Write-Host ("     ok  " + $Msg + "  (" + $el + "s)") -ForegroundColor Green
+          }
+
+          function Warn([string]$Msg) {
+            Write-Host ("     !!  " + $Msg) -ForegroundColor Yellow
+          }
+
+          function Fail([string]$Msg) {
+            Write-Host ("     xx  " + $Msg) -ForegroundColor Red
+            Write-Host ''
+            exit 1
+          }
+
+          function Have([string]$Cmd) {
+            return [bool](Get-Command $Cmd -ErrorAction SilentlyContinue)
+          }
+
+          # O winget instala em escopo de maquina; o processo atual fica com o PATH antigo.
+          function Update-SessionPath {
+            $machine = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+            $user = [Environment]::GetEnvironmentVariable('Path', 'User')
+            $parts = @($machine, $user, $env:Path) | Where-Object { $_ }
+            $env:Path = ($parts -join ';')
+          }
+
+          function Ensure-Winget {
+            if (Have 'winget') { return $true }
+            Warn "winget nao encontrado. Instale o App Installer pela Microsoft Store: https://aka.ms/getwinget"
+            return $false
+          }
+
+          function Ensure-Tool([string]$Cmd, [string]$Id, [string]$Url) {
+            if (Have $Cmd) {
+              Ok "$Cmd ja instalado"
+              return $true
+            }
+            Doing "instalando $Cmd pelo winget ($Id). Isso pode pedir confirmacao do Windows."
+            $previous = $ErrorActionPreference
+            $ErrorActionPreference = 'Continue'
+            & winget install --id $Id -e --source winget --silent --accept-package-agreements --accept-source-agreements | Out-Null
+            $ErrorActionPreference = $previous
+            Update-SessionPath
+            if (Have $Cmd) {
+              Ok "$Cmd instalado"
+              return $true
+            }
+            Warn "Nao consegui instalar $Cmd sozinho. Instale em $Url e rode de novo."
+            return $false
+          }
+
+          function Get-ShadowRepo {
+            if (Test-Path (Join-Path $Dir 'server\go.mod')) {
+              Ok "o repositorio ja esta em $Dir"
+              return
+            }
+            Doing "baixando o Shadow para $Dir"
+            $zip = Join-Path $env:TEMP 'shadow-main.zip'
+            $tmp = Join-Path $env:TEMP ('shadow-unzip-' + [guid]::NewGuid().ToString('N'))
+            try {
+              Invoke-WebRequest -Uri $ZipUrl -OutFile $zip -UseBasicParsing
+              Doing "extraindo o ZIP"
+              Expand-Archive -Path $zip -DestinationPath $tmp -Force
+              $inner = Get-ChildItem -Path $tmp -Directory | Select-Object -First 1
+              if (-not $inner) { Fail "o download veio vazio. Tente de novo." }
+              New-Item -ItemType Directory -Force -Path $Dir | Out-Null
+              Copy-Item -Path (Join-Path $inner.FullName '*') -Destination $Dir -Recurse -Force
+              Ok "repositorio pronto em $Dir"
+            }
+            finally {
+              if (Test-Path $zip) { Remove-Item $zip -Force -ErrorAction SilentlyContinue }
+              if (Test-Path $tmp) { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
+            }
+          }
+
+          Banner
+          Write-Host "  Shadow - instalador para Windows" -ForegroundColor White
+          Write-Host "  destino: $Dir" -ForegroundColor DarkGray
+
+          # Rodando de dentro do repo: usa a pasta onde ele esta, nao ~\Shadow.
+          if ($PSScriptRoot -and -not $PSBoundParameters.ContainsKey('Dir')) {
+            $fromScript = Split-Path -Parent $PSScriptRoot
+            if (Test-Path (Join-Path $fromScript 'server\go.mod')) { $Dir = $fromScript }
+          }
+
+          if ($Check) {
+            Write-Host ''
+            Write-Host "  checagem: nada sera baixado nem instalado" -ForegroundColor White
+            Write-Host "  repositorio: $Dir (no lugar: $(Test-Path (Join-Path $Dir 'server\go.mod')))"
+            Write-Host "  winget: $(Have 'winget')  go: $(Have 'go')  node: $(Have 'node')  npm: $(Have 'npm')"
+            exit 0
+          }
+
+          Step "procurando o repositorio"
+          Get-ShadowRepo
+
+          Step "conferindo Go e Node"
+          $missing = @()
+          foreach ($tool in @('go', 'node')) {
+            if (-not (Have $tool)) { $missing += $tool }
+          }
+          if ($missing.Count -gt 0) {
+            Doing ("faltam: " + ($missing -join ', '))
+            if (-not (Ensure-Winget)) { Fail "Sem o winget eu nao instalo Go e Node. Instale os dois e rode de novo." }
+          } else {
+            Ok "Go e Node ja estao no PATH"
+          }
+
+          Step "instalando o que falta"
+          $ok = $true
+          $ok = (Ensure-Tool 'go' 'GoLang.Go' 'https://go.dev/dl/') -and $ok
+          $ok = (Ensure-Tool 'node' 'OpenJS.NodeJS.LTS' 'https://nodejs.org/') -and $ok
+          if (-not $ok) { Fail "Faltou uma dependencia. Resolva acima e rode de novo." }
+
+          Step "criando o atalho na Area de Trabalho"
+          if ($NoShortcut) {
+            Doing "atalho pulado (-NoShortcut)"
+          } else {
+            $shortcut = Join-Path $Dir 'scripts\install-shortcut.ps1'
+            if (Test-Path $shortcut) {
+              try {
+                & $shortcut
+                Ok "atalho criado"
+              } catch {
+                Warn "atalho nao criado: $($_.Exception.Message)"
+              }
+            } else {
+              Warn "install-shortcut.ps1 nao encontrado em $Dir"
+            }
+          }
+
+          Step "iniciando o Shadow"
+          if ($NoStart) {
+            Ok "tudo pronto. Para abrir depois: $Dir\install.cmd"
+            exit 0
+          }
+          Doing "compilando o launcher e subindo os servidores (a primeira vez demora)"
+          Push-Location $Dir
+          try {
+            & (Join-Path $Dir 'start.ps1')
+          }
+          finally {
+            Pop-Location
+          }
+          """
+
+          install_cmd = r"""@echo off
+          :: Shadow - instalador de um clique (Windows).
+          :: Duplo-clique aqui: instala Go e Node se faltarem, baixa o repositorio se preciso,
+          :: cria o atalho na Area de Trabalho e inicia o Shadow.
+          :: Este e o unico ponto de entrada do Windows. O start.cmd/start.ps1 sao internos.
+          setlocal
+          powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0scripts\install.ps1" %*
+          set "RC=%ERRORLEVEL%"
+          if not "%RC%"=="0" (
+            echo.
+            echo [Shadow] Falhou. Leia as mensagens acima.
+            pause
+          )
+          exit /b %RC%
+          """
+
+          shortcut_ps = r"""# Cria o atalho "Shadow" na Area de Trabalho apontando para install.cmd
+          # Uso: .\scripts\install-shortcut.ps1
+          $ErrorActionPreference = 'Stop'
+          $Root = Split-Path -Parent $PSScriptRoot
+          $Target = Join-Path $Root 'install.cmd'
+          $Desktop = [Environment]::GetFolderPath('Desktop')
+          $Lnk = Join-Path $Desktop 'Shadow.lnk'
+          if (-not (Test-Path $Target)) {
+            Write-Host "install.cmd nao encontrado em $Root" -ForegroundColor Red
+            exit 1
+          }
+          $shell = New-Object -ComObject WScript.Shell
+          $sc = $shell.CreateShortcut($Lnk)
+          $sc.TargetPath = $Target
+          $sc.WorkingDirectory = $Root
+          $sc.WindowStyle = 1
+          $sc.Description = 'Shadow - AI Agent'
+          $ico = Join-Path $Root 'assets\shadow.ico'
+          if (Test-Path $ico) { $sc.IconLocation = $ico }
+          $sc.Save()
+          Write-Host "Atalho criado: $Lnk" -ForegroundColor Green
+          """
+
+          w('scripts/install.ps1', install_ps)
+          w('install.cmd', install_cmd)
+          w('scripts/install-shortcut.ps1', shortcut_ps)
+
+          sub('start.ps1', '# Shadow — entrypoint principal (Windows)', '# Shadow - entrypoint interno (Windows). O usuario entra pelo install.cmd.')
+          sub('start.ps1', '# Builda o launcher nativo se não existe, depois roda no Windows Terminal', '# Compila o launcher nativo se ele nao existe, depois roda no Windows Terminal')
+          sub('start.ps1', '# (cai no cmd.exe se Windows Terminal não estiver instalado).', '# (cai no cmd.exe se o Windows Terminal nao estiver instalado).')
+          sub('start.ps1', '# Rebuild se o source foi modificado depois do binário', '# Rebuild se o source foi modificado depois do binario')
+          sub('start.ps1', 'Write-Host "Building launcher..." -ForegroundColor Cyan', 'Write-Host "Compilando o launcher..." -ForegroundColor Cyan')
+          sub('start.ps1', 'throw "go build falhou"', 'throw "a compilacao do launcher falhou"')
+
+          sub('start.cmd', ':: Shadow — wrapper para duplo-clique no Windows.', ':: Shadow - wrapper interno do Windows. O usuario entra pelo install.cmd.')
+          sub('start.cmd', ':: Chama start.ps1 com bypass de execution policy.', ':: Chama o start.ps1 com bypass de execution policy.')
+
+          new_win = """### Windows
+
+          **One click, from nothing:** double-click `install.cmd` in the repo root. It downloads the repo if it is not there, installs Go and Node with winget, refreshes the session PATH, creates the Desktop shortcut and starts Shadow. It prints numbered steps, a progress bar and the elapsed time, so the window never sits silent.
+
+          ```powershell
+          irm https://raw.githubusercontent.com/Kear07/Shadow/main/scripts/install.ps1 | iex
+          ```
+
+          Same installer without downloading the ZIP first.
+
+          The first run builds the native launcher (Go), installs `web/` deps, starts both servers, and opens your browser at http://localhost:3001. After that, open Shadow from the Desktop shortcut, which points to `install.cmd`. `start.ps1` and `start.cmd` still exist, but only as internals the installer calls: do not use them directly.
+
+          """
+
+          resub('README.md', r'### Windows\n.*?(?=### macOS / Linux)', new_win, flags=re.S)
+
+          sub('README.md', '- **Multi-provider AI** — Copilot, OpenAI, Anthropic, Google Gemini, Ollama, OpenRouter (free), Arena', '- **Multi-provider AI** — GitHub Copilot, OpenAI, Anthropic, Google Gemini, Ollama (local) and OpenRouter (free tier only); Arena compares models side by side')
+
+          new_tbl = """| Provider (id) | Setup | Default model |
+          |---|---|---|
+          | **GitHub Copilot** (`github-copilot`) | Pre-configured: token baked in, override with `GITHUB_TOKEN` or the `github-copilot` entry in `auth.json` | Models come from the Copilot API |
+          | **OpenAI** (`openai`) | `OPENAI_API_KEY` | `gpt-4o` |
+          | **Anthropic** (`anthropic`) | `ANTHROPIC_AUTH_TOKEN` or `ANTHROPIC_API_KEY`; a key saved in `auth.json` wins over both | `claude-sonnet-4-5` |
+          | **Google Gemini** (`google`) | `GOOGLE_API_KEY` or `GEMINI_API_KEY` | `gemini-2.5-pro-preview-05-06` |
+          | **Ollama** (`ollama`) | Local server at `localhost:11434`, no key | First model installed locally |
+          | **OpenRouter (free)** (`openrouter_free`) | Key saved in Settings (`auth.json`), no env var; only `:free` models are accepted | First free model OpenRouter lists |
+
+          `POST /arena/run` is not a provider: it runs the same prompt through several models and returns the results side by side.
+
+          """
+
+          resub('README.md', r'\| Provider \| Setup \|\n\|[-|]+\|\n(?:\|[^\n]*\n)+', new_tbl, flags=re.S)
+
+          resub('README.md', r'Nothing installs these for you on Windows when you use `start\.ps1`.*?when they are missing\.', 'On Windows, `install.cmd` installs Go and Node with `winget` when they are missing and refreshes the session PATH; `scripts/launch.bat` is a thin alias for it.', flags=re.S)
+
+          soft('README.md', r'^[├└]── start\.ps1.*$', '├── start.ps1                      Windows internal (builds + runs the launcher)')
+          soft('README.md', r'^[├└]── start\.cmd.*$', '└── start.cmd                      Windows internal (wrapper around start.ps1)')
+          soft('README.md', r'^([├└]── \.github/workflows/ci\.yml.*)$', '├── install.cmd                    Windows: the only entry point (double-click)\n\\1')
+          soft('README.md', r'^(│\s+├── launch\.sh.*)$', '│   ├── install.ps1                The installer itself (steps, progress, logo)\n\\1')
+
+          print("patched")
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "shadow-docs-bot"
+          git config user.email "shadow-docs-bot@users.noreply.github.com"
+          git rm -q .github/workflows/oneclick-docs.yml .github/workflows/oneclick-docs2.yml .github/workflows/oneclick-docs3.yml
+          git add -A
+          git commit -m "docs: install como porta unica, providers reais, acentuacao e log do instalador"
+          git push origin HEAD:docs/one-click-install
+      - name: Hashes
+        run: sha256sum README.md install.cmd scripts/install.ps1 scripts/install-shortcut.ps1 start.ps1 start.cmd scripts/launch.bat
