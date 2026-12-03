@@ -63,7 +63,7 @@ async function attemptServerAuth(
   setAuthStatus: (s: ServiceStatus) => void,
 ): Promise<{ authenticated: boolean; reachable: boolean } | null> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 2000);
   try {
     const res = await fetch(`${GHOST_URL}/provider/auth`, { signal: controller.signal });
     clearTimeout(timeout);
@@ -84,7 +84,7 @@ async function attemptServerAuth(
 
 /** Check if the ghost-server is up and whether auth is successful. Retries with backoff. */
 async function checkServerAuth(cancelled: () => boolean, setServerStatus: (s: ServiceStatus) => void, setAuthStatus: (s: ServiceStatus) => void): Promise<{ authenticated: boolean; reachable: boolean }> {
-  const MAX_RETRIES = 15;
+  const MAX_RETRIES = 3;
   setServerStatus('checking');
 
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
