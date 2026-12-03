@@ -114,7 +114,7 @@ export class GhostBridge implements ProviderBridge {
   async initialize(): Promise<boolean> {
     // Usar referência concreta para acessar maxRetries do GhostProvider
     const provider = this.ai as GhostProvider;
-    const ok = await provider.initialize(12);
+    const ok = await provider.initialize(5);
     if (!ok) {
       console.warn('[GhostBridge] Backend não acessível');
       return false;
