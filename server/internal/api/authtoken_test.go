@@ -37,6 +37,53 @@ func TestTokenRotator_ExchangeBootstrap(t *testing.T) {
 	}
 }
 
+func TestTokenRotator_ExchangeBootstrapExpires(t *testing.T) {
+	rot, err := NewTokenRotator("boot")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base := time.Unix(1_000_000, 0)
+	rot.bootstrapIssuedAt = base
+
+	// Before the deadline the bootstrap still works (reload recovery).
+	rot.nowFunc = func() time.Time { return base.Add(defaultBootstrapTTL - time.Second) }
+	if _, _, ok := rot.ExchangeBootstrap("boot"); !ok {
+		t.Fatal("bootstrap should be accepted before its deadline")
+	}
+
+	// After the deadline it is dead, even with the right value.
+	rot.nowFunc = func() time.Time { return base.Add(defaultBootstrapTTL + time.Second) }
+	if _, _, ok := rot.ExchangeBootstrap("boot"); ok {
+		t.Error("bootstrap should be rejected after its deadline")
+	}
+	if !rot.BootstrapExpired() {
+		t.Error("expected BootstrapExpired to report true")
+	}
+}
+
+func TestHandleTokenExchange_BootstrapExpired(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	base := time.Unix(1_000_000, 0)
+	rot.bootstrapIssuedAt = base
+	rot.nowFunc = func() time.Time { return base.Add(defaultBootstrapTTL + time.Minute) }
+
+	handler := HandleTokenExchange(rot)
+	body, _ := json.Marshal(tokenExchangeRequest{Bootstrap: "boot"})
+	req := httptest.NewRequest("POST", "/auth/token", bytes.NewReader(body))
+	w := httptest.NewRecorder()
+
+	handler(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Fatalf("expected 401, got %d", w.Code)
+	}
+	var resp map[string]string
+	json.Unmarshal(w.Body.Bytes(), &resp)
+	if resp["error"] != "bootstrap expired" {
+		t.Errorf("expected bootstrap expired error, got %q", resp["error"])
+	}
+}
+
 func TestTokenRotator_ValidateToken(t *testing.T) {
 	rot, _ := NewTokenRotator("bootstrap")
 	token, _ := rot.CurrentToken()

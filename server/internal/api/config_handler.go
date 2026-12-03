@@ -2,6 +2,7 @@ package api
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -10,6 +11,11 @@ import (
 	"github.com/kear07/ghost-server/internal/config"
 	"github.com/kear07/ghost-server/internal/telemetry"
 )
+
+// maxConfigBodyBytes limita o corpo aceito em PUT e PATCH /config.
+// Um config JSON legítimo tem poucos KB; 1 MiB dá folga e impede que um corpo
+// sem fim consuma a memória do processo.
+const maxConfigBodyBytes = 1 << 20
 
 // ConfigManager holds the live config and applies runtime updates when it changes.
 type ConfigManager struct {
@@ -157,8 +163,15 @@ func handleGetConfig(cm *ConfigManager) http.HandlerFunc {
 // @Router       /config [put]
 func handlePutConfig(cm *ConfigManager, tc *telemetry.Collector) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, maxConfigBodyBytes)
+
 		var cfg config.Config
 		if err := json.NewDecoder(r.Body).Decode(&cfg); err != nil {
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				respondError(w, http.StatusRequestEntityTooLarge, "config body too large: limit is 1 MiB")
+				return
+			}
 			respondError(w, http.StatusBadRequest, "invalid JSON: "+err.Error())
 			return
 		}
@@ -196,8 +209,13 @@ func handlePutConfig(cm *ConfigManager, tc *telemetry.Collector) http.HandlerFun
 // @Router       /config [patch]
 func handlePatchConfig(cm *ConfigManager, tc *telemetry.Collector) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		body, err := io.ReadAll(r.Body)
+		body, err := io.ReadAll(http.MaxBytesReader(w, r.Body, maxConfigBodyBytes))
 		if err != nil {
+			var maxErr *http.MaxBytesError
+			if errors.As(err, &maxErr) {
+				respondError(w, http.StatusRequestEntityTooLarge, "config patch too large: limit is 1 MiB")
+				return
+			}
 			respondError(w, http.StatusBadRequest, "failed to read body")
 			return
 		}

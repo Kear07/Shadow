@@ -28,20 +28,31 @@ import (
 //   4. Frontend: POST /auth/token { bootstrap } → { token, expires_in }
 //   5. Frontend: uses token as Bearer for all requests, refreshes before expiry
 //   6. Go: derives expected token from seed + time window, accepts current + previous
+//
+// The bootstrap is only a way in: it stops working after defaultBootstrapTTL,
+// so a leaked bootstrap (process env, log, screenshot) does not grant access
+// forever. After that, only the rotating token works.
 
 const (
 	tokenWindowDuration = 30 * time.Second
 	tokenGracePeriod    = 1  // accept current + 1 previous window
 	refreshGracePeriod  = 10 // 10 * 30s = 5 minutes (for /auth/token refresh after sleep)
+
+	// defaultBootstrapTTL is how long the launcher's bootstrap can be exchanged
+	// for a session token, counted from the rotator's creation. 30 minutes cover
+	// the first run, where npm install can take a while before the frontend loads.
+	defaultBootstrapTTL = 30 * time.Minute
 )
 
 // TokenRotator manages the lifecycle of rotating auth tokens.
 type TokenRotator struct {
-	seed      [32]byte
-	bootstrap string
-	used      bool
-	mu        sync.Mutex
-	nowFunc   func() time.Time
+	seed              [32]byte
+	bootstrap         string
+	bootstrapIssuedAt time.Time
+	bootstrapTTL      time.Duration
+	used              bool
+	mu                sync.Mutex
+	nowFunc           func() time.Time
 }
 
 // NewTokenRotator creates a rotator with a fresh random seed.
@@ -51,19 +62,24 @@ func NewTokenRotator(bootstrap string) (*TokenRotator, error) {
 		return nil, fmt.Errorf("authtoken: failed to generate seed: %w", err)
 	}
 	return &TokenRotator{
-		seed:      seed,
-		bootstrap: bootstrap,
-		nowFunc:   time.Now,
+		seed:              seed,
+		bootstrap:         bootstrap,
+		bootstrapIssuedAt: time.Now(),
+		bootstrapTTL:      defaultBootstrapTTL,
+		nowFunc:           time.Now,
 	}, nil
 }
 
 // ExchangeBootstrap validates the bootstrap token and returns a derived token.
-// The bootstrap remains valid for re-exchange (recovery after long sleep).
+// The bootstrap can be re-exchanged (recovery after a reload) until its deadline.
 func (tr *TokenRotator) ExchangeBootstrap(candidate string) (token string, expiresIn int, ok bool) {
 	tr.mu.Lock()
 	defer tr.mu.Unlock()
 
 	if tr.bootstrap == "" {
+		return "", 0, false
+	}
+	if tr.bootstrapExpiredLocked() {
 		return "", 0, false
 	}
 
@@ -129,6 +145,19 @@ func (tr *TokenRotator) IsBootstrapUsed() bool {
 	return tr.used
 }
 
+// BootstrapExpired reports whether the bootstrap token is past its deadline.
+func (tr *TokenRotator) BootstrapExpired() bool {
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+	return tr.bootstrap != "" && tr.bootstrapExpiredLocked()
+}
+
+// bootstrapExpiredLocked reports whether the bootstrap deadline has passed.
+// Must be called with mu held.
+func (tr *TokenRotator) bootstrapExpiredLocked() bool {
+	return tr.nowFunc().Sub(tr.bootstrapIssuedAt) > tr.bootstrapTTL
+}
+
 func (tr *TokenRotator) currentToken() (string, int) {
 	now := tr.nowFunc()
 	windowSecs := int64(tokenWindowDuration.Seconds())
@@ -171,11 +200,16 @@ func HandleTokenExchange(rotator *TokenRotator) http.HandlerFunc {
 		if err := json.NewDecoder(r.Body).Decode(&req); err == nil && req.Bootstrap != "" {
 			token, expiresIn, ok := rotator.ExchangeBootstrap(req.Bootstrap)
 			if !ok {
+				reason := "invalid bootstrap"
+				if rotator.BootstrapExpired() {
+					reason = "bootstrap expired"
+				}
 				slog.Warn("auth-token: bootstrap exchange rejected",
 					"remote", r.RemoteAddr,
+					"reason", reason,
 				)
 				w.WriteHeader(http.StatusUnauthorized)
-				_ = json.NewEncoder(w).Encode(map[string]string{"error": "invalid bootstrap"})
+				_ = json.NewEncoder(w).Encode(map[string]string{"error": reason})
 				return
 			}
 			slog.Info("auth-token: bootstrap exchanged successfully")
