@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"log/slog"
 	"net/http"
+	"os"
+	"strings"
 	"sync"
 	"time"
 )
@@ -29,7 +31,7 @@ import (
 //   5. Frontend: uses token as Bearer for all requests, refreshes before expiry
 //   6. Go: derives expected token from seed + time window, accepts current + previous
 //
-// The bootstrap is only a way in: it stops working after defaultBootstrapTTL,
+// The bootstrap is only a way in: it stops working after the bootstrap TTL,
 // so a leaked bootstrap (process env, log, screenshot) does not grant access
 // forever. After that, only the rotating token works.
 
@@ -39,9 +41,12 @@ const (
 	refreshGracePeriod  = 10 // 10 * 30s = 5 minutes (for /auth/token refresh after sleep)
 
 	// defaultBootstrapTTL is how long the launcher's bootstrap can be exchanged
-	// for a session token, counted from the rotator's creation. 30 minutes cover
-	// the first run, where npm install can take a while before the frontend loads.
-	defaultBootstrapTTL = 30 * time.Minute
+	// for a session token, counted from the rotator's creation. It has to cover
+	// the first run (npm install can take a while before the frontend loads) and
+	// a reload later in the same session: the bootstrap is the only way back in
+	// once the rotating token is lost, so a short deadline breaks the app.
+	// Override with SHADOW_BOOTSTRAP_TTL (Go duration, e.g. "2h", "30m").
+	defaultBootstrapTTL = 12 * time.Hour
 )
 
 // TokenRotator manages the lifecycle of rotating auth tokens.
@@ -65,9 +70,27 @@ func NewTokenRotator(bootstrap string) (*TokenRotator, error) {
 		seed:              seed,
 		bootstrap:         bootstrap,
 		bootstrapIssuedAt: time.Now(),
-		bootstrapTTL:      defaultBootstrapTTL,
+		bootstrapTTL:      bootstrapTTLFromEnv(),
 		nowFunc:           time.Now,
 	}, nil
+}
+
+// bootstrapTTLFromEnv reads SHADOW_BOOTSTRAP_TTL and falls back to the default
+// when it is empty or not a positive Go duration.
+func bootstrapTTLFromEnv() time.Duration {
+	raw := strings.TrimSpace(os.Getenv("SHADOW_BOOTSTRAP_TTL"))
+	if raw == "" {
+		return defaultBootstrapTTL
+	}
+	ttl, err := time.ParseDuration(raw)
+	if err != nil || ttl <= 0 {
+		slog.Warn("authtoken: invalid SHADOW_BOOTSTRAP_TTL, using default",
+			"value", raw,
+			"default", defaultBootstrapTTL,
+		)
+		return defaultBootstrapTTL
+	}
+	return ttl
 }
 
 // ExchangeBootstrap validates the bootstrap token and returns a derived token.
