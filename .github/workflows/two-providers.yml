@@ -1,0 +1,320 @@
+name: two-providers
+
+on:
+  push:
+    branches:
+      - feat/two-providers
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: feat/two-providers
+          fetch-depth: 0
+
+      - name: Apply patch
+        run: |
+          python3 - <<'PYEOF'
+          import pathlib
+
+          root = pathlib.Path('.')
+          errors = []
+
+          def read(p):
+              return (root / p).read_text()
+
+          def write(p, s):
+              (root / p).write_text(s)
+
+          # ---------- README ----------
+          p = 'README.md'
+          s = read(p)
+          lines = s.split('\n')
+          out = []
+          i = 0
+          done_table = False
+          while i < len(lines):
+              if lines[i].startswith('| **GitHub Copilot** (`github-copilot`)'):
+                  j = i
+                  while j < len(lines) and not lines[j].startswith('| **OpenRouter (free)**'):
+                      j += 1
+                  if j >= len(lines):
+                      errors.append('README: fim da tabela nao encontrado')
+                      out.extend(lines[i:])
+                      break
+                  out.append('| **Ollama** (`ollama`) | Local server at `localhost:11434`, no key. Only lists models when Ollama is running and has at least one model pulled | First model installed locally |')
+                  out.append('| **OpenRouter (free)** (`openrouter_free`) | Key saved in Settings (`auth.json`), no env var; only `:free` models are accepted | First free model OpenRouter lists |')
+                  done_table = True
+                  i = j + 1
+                  continue
+              out.append(lines[i])
+              i += 1
+          if not done_table:
+              errors.append('README: tabela de providers nao encontrada')
+          lines = out
+          found_feat = False
+          for k, ln in enumerate(lines):
+              if '**Multi-provider AI**' in ln:
+                  lines[k] = '- **Two providers** — Ollama (local, no key) and OpenRouter (free tier only); Arena compares models side by side'
+                  found_feat = True
+                  break
+          if not found_feat:
+              errors.append('README: linha Multi-provider AI nao encontrada')
+          write(p, '\n'.join(lines))
+
+          # ---------- page.tsx ----------
+          p = 'web/src/app/page.tsx'
+          s = read(p)
+          old = "  return data['github-copilot']?.authenticated === true || data['anthropic']?.authenticated === true;"
+          new = "  return data['ollama']?.authenticated === true || data['openrouter_free']?.authenticated === true;"
+          if old in s:
+              s = s.replace(old, new)
+          else:
+              errors.append('page.tsx: isAnyProviderAuthenticated nao encontrado')
+          write(p, s)
+
+          # ---------- constants.ts ----------
+          constants = '''/**
+           * Constantes compartilhadas da aplicação.
+           */
+
+          import { getActiveBridge } from '@/store/providerStore';
+
+          /** Modelo disponível no provider */
+          export interface AvailableModel {
+            id: string;
+            label: string;
+            description: string;
+            thinking?: boolean;
+          }
+
+          /**
+           * Providers que existem no produto: Ollama (local) e OpenRouter Free.
+           * Qualquer outro id vindo do backend é ignorado pela UI.
+           */
+          export const SUPPORTED_PROVIDERS = ['ollama', 'openrouter_free'] as const;
+
+          /** Extrai o provider de um id composto ("provider/modelo"). */
+          export function providerOfModel(modelId: string): string {
+            const slash = modelId.indexOf('/');
+            return slash >= 0 ? modelId.slice(0, slash) : modelId;
+          }
+
+          /**
+           * @deprecated Sem modelos estáticos. Use getAvailableModels().
+           */
+          export const AVAILABLE_MODELS: AvailableModel[] = [];
+
+          /**
+           * Retorna os modelos disponíveis via bridge ativa.
+           *
+           * Sem fallback estático: quando o bridge não carregou modelos (Ollama parado,
+           * OpenRouter sem chave), a lista volta vazia e a UI mostra o estado vazio.
+           */
+          export function getAvailableModels(): AvailableModel[] {
+            const bridge = getActiveBridge();
+            if (!bridge) return [];
+            return bridge.models
+              .getAll()
+              .filter((m) => (SUPPORTED_PROVIDERS as readonly string[]).includes(providerOfModel(m.id)))
+              .map((m) => ({
+                id: m.id,
+                label: m.displayName,
+                description: m.description ?? '',
+                thinking: m.supportsThinking,
+              }));
+          }
+
+          /**
+           * Retorna o modelo padrão do provider ativo via bridge.
+           * Retorna undefined se não há modelos disponíveis.
+           */
+          export function getDefaultModelId(): string | undefined {
+            const bridge = getActiveBridge();
+            if (!bridge) return undefined;
+            return bridge.models.getDefault()?.id;
+          }
+          '''
+          write('web/src/lib/constants.ts', constants)
+
+          # ---------- SetupWizard.tsx ----------
+          p = 'web/src/components/chat/SetupWizard.tsx'
+          s = read(p)
+
+          s = s.replace("import { BedrockIcon } from '@/components/icons/BedrockIcon';\n", '')
+
+          s = s.replace(
+              "type StepId = 'connecting' | 'choose-provider' | 'auth-anthropic' | 'auth-openrouter_free' | 'done';",
+              "type StepId = 'connecting' | 'choose-provider' | 'auth-ollama' | 'auth-openrouter_free' | 'done';",
+          )
+          s = s.replace(
+              "providerId: 'anthropic' | 'openrouter_free'",
+              "providerId: 'openrouter_free'",
+          )
+          s = s.replace(
+              "(currentStep === 'auth-anthropic' || currentStep === 'auth-openrouter_free') ? 1 :",
+              "(currentStep === 'auth-ollama' || currentStep === 'auth-openrouter_free') ? 1 :",
+          )
+
+          anchor = '  const [savingKey, setSavingKey] = useState(false);'
+          if anchor in s:
+              s = s.replace(anchor, anchor + '''
+            const [checkingOllama, setCheckingOllama] = useState(false);
+            const [ollamaStatus, setOllamaStatus] = useState<'idle' | 'ok' | 'missing'>('idle');
+
+            const checkOllama = useCallback(async () => {
+              setCheckingOllama(true);
+              setOllamaStatus('idle');
+              try {
+                const res = await fetch(`${GHOST_URL}/provider/auth`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = (await res.json()) as Record<string, { authenticated?: boolean }>;
+                if (data['ollama']?.authenticated) {
+                  setOllamaStatus('ok');
+                  setCurrentStep('done');
+                } else {
+                  setOllamaStatus('missing');
+                }
+              } catch {
+                setOllamaStatus('missing');
+              } finally {
+                setCheckingOllama(false);
+              }
+            }, []);''')
+          else:
+              errors.append('SetupWizard: ancora savingKey nao encontrada')
+
+          ollama_button = '''            {/* Ollama */}
+                      <button
+                        onClick={() => { setApiKey(''); setApiKeyError(null); setOllamaStatus('idle'); setCurrentStep('auth-ollama'); }}
+                        className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/30 transition-all text-left"
+                      >
+                        <span className="h-8 w-8 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">OL</span>
+                        <div>
+                          <p className="text-sm font-medium text-foreground">Ollama (local)</p>
+                          <p className="text-xs text-muted-foreground mt-0.5">Roda na sua máquina, sem API key e sem custo. Precisa do Ollama em localhost:11434.</p>
+                        </div>
+                      </button>'''
+
+          start = s.find('            {/* Anthropic */}')
+          end = s.find('            </button>', start)
+          if start == -1 or end == -1:
+              errors.append('SetupWizard: botao Anthropic nao encontrado')
+          else:
+              end += len('            </button>')
+              s = s[:start] + ollama_button + s[end:]
+
+          s = s.replace(
+              "Você também pode configurar OpenAI, Google Gemini e Ollama em{' '}",
+              "Você também pode trocar de provider depois em{' '}",
+          )
+
+          ollama_auth = '''        {/* Auth Ollama */}
+                  {currentStep === 'auth-ollama' && (
+                    <div className="space-y-4">
+                      <div className="space-y-1 mb-2">
+                        <p className="text-base font-semibold text-foreground">Ollama — local</p>
+                        <p className="text-sm text-muted-foreground">
+                          O Ollama roda na sua máquina, sem API key e sem custo. Instale em{' '}
+                          <button
+                            onClick={() => window.open('https://ollama.com/download', '_blank', 'noopener,noreferrer')}
+                            className="text-primary underline"
+                          >
+                            ollama.com/download
+                          </button>
+                          {' '}e baixe um modelo com <code className="text-xs bg-code-block px-1 py-0.5 rounded">ollama pull llama3.2</code>.
+                        </p>
+                      </div>
+
+                      {ollamaStatus === 'ok' && (
+                        <p className="text-xs text-success">Ollama encontrado em localhost:11434.</p>
+                      )}
+                      {ollamaStatus === 'missing' && (
+                        <p className="text-xs text-destructive">
+                          Não encontrei o Ollama respondendo em localhost:11434. Inicie o Ollama e tente de novo.
+                        </p>
+                      )}
+
+                      <div className="flex gap-2">
+                        <Button
+                          variant="outline"
+                          onClick={() => setCurrentStep('choose-provider')}
+                          className="px-4"
+                        >
+                          Voltar
+                        </Button>
+                        <Button
+                          onClick={() => void checkOllama()}
+                          disabled={checkingOllama}
+                          className="flex-1 flex items-center justify-center gap-2"
+                        >
+                          {checkingOllama ? (
+                            <>
+                              <Spinner size={14} />
+                              Verificando...
+                            </>
+                          ) : 'Já instalei, verificar'}
+                        </Button>
+                      </div>
+                    </div>
+                  )}'''
+
+          start = s.find('        {/* Auth Anthropic */}')
+          end = s.find('        {/* Done */}', start)
+          if start == -1 or end == -1:
+              errors.append('SetupWizard: bloco Auth Anthropic nao encontrado')
+          else:
+              s = s[:start] + ollama_auth + '\n\n' + s[end:]
+
+          write(p, s)
+
+          # ---------- ModelsProvidersTab.tsx ----------
+          p = 'web/src/components/settings/ModelsProvidersTab.tsx'
+          s = read(p)
+          anchor = '            {groups.map((group) => {'
+          empty_state = '''            {groups.length === 0 && (
+                          <div className="px-3 py-4 rounded-xl border border-dashed border-border text-center space-y-2">
+                            <p className="text-xs text-foreground font-medium">Nenhum modelo disponível</p>
+                            <p className="text-xs text-muted-foreground">
+                              O Ollama só lista modelos quando está rodando em localhost:11434 com pelo menos um modelo baixado.
+                            </p>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              onClick={() => window.open("https://ollama.com/download", "_blank", "noopener,noreferrer")}
+                            >
+                              <ExternalLink className="h-3.5 w-3.5" /> Baixar Ollama
+                            </Button>
+                          </div>
+                        )}
+
+            {groups.map((group) => {'''
+          if anchor in s:
+              s = s.replace(anchor, empty_state, 1)
+          else:
+              errors.append('ModelsProvidersTab: ancora groups.map nao encontrada')
+          write(p, s)
+
+          if errors:
+              print('ERROS:')
+              for e in errors:
+                  print(' - ' + e)
+              raise SystemExit(1)
+          print('patch aplicado')
+          PYEOF
+
+      - name: Commit
+        run: |
+          git config user.name "shadow-bot"
+          git config user.email "bot@shadow.local"
+          git add -A
+          git diff --cached --stat
+          git commit -m "feat: reduce Shadow to two providers (Ollama + OpenRouter Free)"
+          git push
