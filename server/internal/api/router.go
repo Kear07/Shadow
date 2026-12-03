@@ -447,11 +447,16 @@ func NewRouter(deps *Dependencies) http.Handler {
 	}
 	// Token auth middleware (opt-in). When TokenRotator is set, all requests
 	// except exempt paths require a valid rotating Bearer token.
+	//
+	// /event is NOT exempt: the SSE stream carries the same data as the rest of
+	// the API, so it needs the token too. The middleware accepts it as a Bearer
+	// header (the web client streams with fetch) or as ?token= (a native
+	// EventSource cannot send headers). Only the way in (/auth/token) and the
+	// liveness probe (/healthz) stay open.
 	if deps.TokenRotator != nil {
 		exempt := map[string]bool{
 			"/auth/token": true,
 			"/healthz":    true,
-			"/event":      true, // SSE uses query param token
 		}
 		handler = TokenAuthMiddleware(deps.TokenRotator, exempt)(handler)
 	}
