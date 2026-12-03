@@ -18,7 +18,7 @@ Respond with **only** a JSON object — no markdown fences, no explanation, no t
   "avatar": "string — a keyword from the avatar lists below (kebab-case, e.g. 'fraud-analyst', 'cto', 'designer')",
   "summary": "string — 1-2 sentence description of what the agent does, in Portuguese",
   "behavior": "string — Markdown with exactly 3 sections (## Objetivo, ## Especialidades, ## Limites), 500-1500 chars, in Portuguese",
-  "tone": "string — one of: formal, profissional, equilibrado, casual, brincalhao",
+  "tone": "string — one of: formal, profissional, equilibrado, casual, brincalhao (a UI ignora; quem define a personalidade são os sliders)",
   "sliders": "object — overrides for behavioral sliders (only include values ≠ 3)"
 }
 ```
@@ -27,14 +27,14 @@ Respond with **only** a JSON object — no markdown fences, no explanation, no t
 
 1. **Name** must be creative and memorable — not just the role label. Examples: "Guardião do Código", "Mestre dos Pipelines", "Sentinela de Dados".
 2. **Role** should match one from the Roles & Avatars table below. Only invent a custom role if the description clearly doesn't fit any listed role. Use the corresponding avatar keyword from the table — but you may pick a different avatar keyword if it better represents the agent's personality.
-3. **Avatar** must be a keyword from the lists below. The frontend resolves it to the actual image path. Pick the keyword that best represents the agent's domain — it does NOT need to match the role exactly. If nothing fits well, use `general-assistant`.
+3. **Avatar** must be a keyword from the lists below. The frontend resolves it to the actual image path. Pick the keyword that best represents the agent's domain — it does NOT need to match the role exactly. Always try a descriptive keyword first; use `general-assistant` only when nothing in the lists fits at all.
 4. **Summary** is a concise elevator pitch — what the agent does and why it's useful.
 5. **Behavior** defines the agent's DOMAIN (what it does). It must be structured with exactly these **3 markdown sections** (## headers):
    - `## Objetivo` — Agent's main purpose in 1-2 sentences
    - `## Especialidades` — Core competencies, what it does well, how it approaches problems. May include a `### Prioridades` subsection.
    - `## Limites` — What it should NEVER do, guardrails, restrictions
    > **Note**: Old sections `## Autonomia` and `## Estilo de resposta` were removed. Personality/style is now controlled by **sliders**.
-6. **Tone** is kept for backward compatibility but is secondary to sliders. Pick one that broadly matches:
+6. **Tone** is still returned by the API, but the UI no longer reads it: personality comes from the sliders. Pick one that broadly matches:
    - Technical/serious descriptions → "profissional" or "formal"
    - Casual/fun descriptions → "casual" or "brincalhao"
    - Ambiguous → "equilibrado"
