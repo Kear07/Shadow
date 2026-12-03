@@ -14,7 +14,8 @@ export interface AvailableModel {
 
 /**
  * Providers que existem no produto: Ollama (local) e OpenRouter Free.
- * Qualquer outro id vindo do backend é ignorado pela UI.
+ * A restrição vale na origem: o servidor registra só esses dois e
+ * /provider/auth reporta só esses dois.
  */
 export const SUPPORTED_PROVIDERS = ['ollama', 'openrouter_free'] as const;
 
@@ -38,15 +39,13 @@ export const AVAILABLE_MODELS: AvailableModel[] = [];
 export function getAvailableModels(): AvailableModel[] {
   const bridge = getActiveBridge();
   if (!bridge) return [];
-  return bridge.models
-    .getAll()
-    .filter((m) => (SUPPORTED_PROVIDERS as readonly string[]).includes(providerOfModel(m.id)))
-    .map((m) => ({
-      id: m.id,
-      label: m.displayName,
-      description: m.description ?? '',
-      thinking: m.supportsThinking,
-    }));
+
+  return bridge.models.getAll().map((m) => ({
+    id: m.id,
+    label: m.displayName,
+    description: m.description ?? '',
+    thinking: m.supportsThinking,
+  }));
 }
 
 /**
