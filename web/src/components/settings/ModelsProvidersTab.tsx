@@ -629,7 +629,23 @@ export function ModelsProvidersTab() {
         {/* Model list by provider */}
         {!modelsLoading && (
           <div className="space-y-2">
-            {groups.map((group) => {
+            {groups.length === 0 && (
+                <div className="px-3 py-4 rounded-xl border border-dashed border-border text-center space-y-2">
+                  <p className="text-xs text-foreground font-medium">Nenhum modelo disponível</p>
+                  <p className="text-xs text-muted-foreground">
+                    O Ollama só lista modelos quando está rodando em localhost:11434 com pelo menos um modelo baixado.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => window.open("https://ollama.com/download", "_blank", "noopener,noreferrer")}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" /> Baixar Ollama
+                  </Button>
+                </div>
+              )}
+
+  {groups.map((group) => {
               const isExpanded = expandedId === group.id;
               const hasSelected = group.models.some((m) => m.id === selectedModel);
               const { Icon } = group.meta;

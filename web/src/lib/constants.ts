@@ -12,51 +12,41 @@ export interface AvailableModel {
   thinking?: boolean;
 }
 
-/** Fallback com modelos padrão caso bridge não esteja disponível */
-const FALLBACK_MODELS: AvailableModel[] = [
-  {
-    id: 'ollama/llama3.2',
-    label: 'Llama 3.2 (Ollama)',
-    description: 'Modelo local via Ollama',
-    thinking: false,
-  },
-  {
-    id: 'openrouter_free/llama-3.2-3b',
-    label: 'Llama 3.2 3B (OpenRouter Free)',
-    description: 'Modelo gratuito via OpenRouter',
-    thinking: false,
-  },
-  {
-    id: 'openrouter_free/qwen2.5-coder-7b',
-    label: 'Qwen 2.5 Coder 7B (OpenRouter Free)',
-    description: 'Modelo de código gratuito via OpenRouter',
-    thinking: true,
-  },
-];
-
 /**
- * @deprecated Prefira getAvailableModels() para obter modelos dinamicamente via bridge.
+ * Providers que existem no produto: Ollama (local) e OpenRouter Free.
+ * Qualquer outro id vindo do backend é ignorado pela UI.
  */
-export const AVAILABLE_MODELS: AvailableModel[] = FALLBACK_MODELS;
+export const SUPPORTED_PROVIDERS = ['ollama', 'openrouter_free'] as const;
+
+/** Extrai o provider de um id composto ("provider/modelo"). */
+export function providerOfModel(modelId: string): string {
+  const slash = modelId.indexOf('/');
+  return slash >= 0 ? modelId.slice(0, slash) : modelId;
+}
 
 /**
- * Retorna os modelos disponíveis via bridge ativa, com fallback para FALLBACK_MODELS.
- * Use esta função em componentes para obter a lista correta independente do provider.
+ * @deprecated Sem modelos estáticos. Use getAvailableModels().
+ */
+export const AVAILABLE_MODELS: AvailableModel[] = [];
+
+/**
+ * Retorna os modelos disponíveis via bridge ativa.
+ *
+ * Sem fallback estático: quando o bridge não carregou modelos (Ollama parado,
+ * OpenRouter sem chave), a lista volta vazia e a UI mostra o estado vazio.
  */
 export function getAvailableModels(): AvailableModel[] {
   const bridge = getActiveBridge();
-  if (!bridge) return FALLBACK_MODELS;
-
-  const models = bridge.models.getAll();
-  // Se o bridge existe mas ainda não carregou modelos, usar fallback
-  if (models.length === 0) return FALLBACK_MODELS;
-
-  return models.map((m) => ({
-    id: m.id,
-    label: m.displayName,
-    description: m.description ?? '',
-    thinking: m.supportsThinking,
-  }));
+  if (!bridge) return [];
+  return bridge.models
+    .getAll()
+    .filter((m) => (SUPPORTED_PROVIDERS as readonly string[]).includes(providerOfModel(m.id)))
+    .map((m) => ({
+      id: m.id,
+      label: m.displayName,
+      description: m.description ?? '',
+      thinking: m.supportsThinking,
+    }));
 }
 
 /**

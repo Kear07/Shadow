@@ -9,10 +9,9 @@
 
 import { Button, Input, Spinner, StatusCircle } from '@/design-system';
 import { useEffect, useRef, useState, useCallback } from 'react';
-import { BedrockIcon } from '@/components/icons/BedrockIcon';
 import { GHOST_URL } from '@/lib/ghost-url';
 
-type StepId = 'connecting' | 'choose-provider' | 'auth-anthropic' | 'auth-openrouter_free' | 'done';
+type StepId = 'connecting' | 'choose-provider' | 'auth-ollama' | 'auth-openrouter_free' | 'done';
 
 interface SetupWizardProps {
   onComplete?: () => void;
@@ -25,6 +24,28 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
   const [apiKey, setApiKey] = useState('');
   const [apiKeyError, setApiKeyError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState(false);
+  const [checkingOllama, setCheckingOllama] = useState(false);
+  const [ollamaStatus, setOllamaStatus] = useState<'idle' | 'ok' | 'missing'>('idle');
+
+  const checkOllama = useCallback(async () => {
+    setCheckingOllama(true);
+    setOllamaStatus('idle');
+    try {
+      const res = await fetch(`${GHOST_URL}/provider/auth`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = (await res.json()) as Record<string, { authenticated?: boolean }>;
+      if (data['ollama']?.authenticated) {
+        setOllamaStatus('ok');
+        setCurrentStep('done');
+      } else {
+        setOllamaStatus('missing');
+      }
+    } catch {
+      setOllamaStatus('missing');
+    } finally {
+      setCheckingOllama(false);
+    }
+  }, []);
   const abortRef = useRef<AbortController | null>(null);
 
   const waitForServer = useCallback(async (signal: AbortSignal): Promise<boolean> => {
@@ -53,7 +74,7 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
     }
   }, []);
 
-  const saveApiKey = useCallback(async (key: string, providerId: 'anthropic' | 'openrouter_free') => {
+  const saveApiKey = useCallback(async (key: string, providerId: 'openrouter_free') => {
     setSavingKey(true);
     setApiKeyError(null);
     try {
@@ -116,7 +137,7 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
 
   const stepIndex =
     currentStep === 'choose-provider' ? 0 :
-    (currentStep === 'auth-anthropic' || currentStep === 'auth-openrouter_free') ? 1 :
+    (currentStep === 'auth-ollama' || currentStep === 'auth-openrouter_free') ? 1 :
     currentStep === 'done' ? 2 : 0;
 
   return (
@@ -189,20 +210,20 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
               </div>
             </button>
 
-            {/* Anthropic */}
+            {/* Ollama */}
             <button
-              onClick={() => { setApiKey(''); setApiKeyError(null); setCurrentStep('auth-anthropic'); }}
+              onClick={() => { setApiKey(''); setApiKeyError(null); setOllamaStatus('idle'); setCurrentStep('auth-ollama'); }}
               className="w-full flex items-center gap-4 p-4 rounded-xl border border-border hover:border-primary/40 hover:bg-muted/30 transition-all text-left"
             >
-              <BedrockIcon className="h-8 w-8 text-primary shrink-0" />
+              <span className="h-8 w-8 shrink-0 rounded-lg bg-primary/10 flex items-center justify-center text-primary text-xs font-bold">OL</span>
               <div>
-                <p className="text-sm font-medium text-foreground">Anthropic</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Claude Haiku, Sonnet, Opus. API key começa com <code className="text-xs bg-code-block px-1 py-0.5 rounded">sk-ant-</code></p>
+                <p className="text-sm font-medium text-foreground">Ollama (local)</p>
+                <p className="text-xs text-muted-foreground mt-0.5">Roda na sua máquina, sem API key e sem custo. Precisa do Ollama em localhost:11434.</p>
               </div>
             </button>
 
             <p className="text-xs text-muted-foreground pt-2">
-              Você também pode configurar OpenAI, Google Gemini e Ollama em{' '}
+              Você também pode trocar de provider depois em{' '}
               <span className="text-primary">Settings → Modelos &amp; Providers</span>.
             </p>
           </div>
@@ -263,35 +284,30 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
           </div>
         )}
 
-        {/* Auth Anthropic */}
-        {currentStep === 'auth-anthropic' && (
+        {/* Auth Ollama */}
+        {currentStep === 'auth-ollama' && (
           <div className="space-y-4">
             <div className="space-y-1 mb-2">
-              <p className="text-base font-semibold text-foreground">API key — Anthropic</p>
+              <p className="text-base font-semibold text-foreground">Ollama — local</p>
               <p className="text-sm text-muted-foreground">
-                Obtenha sua API key em{' '}
+                O Ollama roda na sua máquina, sem API key e sem custo. Instale em{' '}
                 <button
-                  onClick={() => window.open('https://console.anthropic.com/settings/keys', '_blank', 'noopener,noreferrer')}
+                  onClick={() => window.open('https://ollama.com/download', '_blank', 'noopener,noreferrer')}
                   className="text-primary underline"
                 >
-                  console.anthropic.com
+                  ollama.com/download
                 </button>
+                {' '}e baixe um modelo com <code className="text-xs bg-code-block px-1 py-0.5 rounded">ollama pull llama3.2</code>.
               </p>
             </div>
 
-            <Input
-              type="password"
-              value={apiKey}
-              onChange={(e) => setApiKey(e.target.value)}
-              placeholder="sk-ant-api03-..."
-              className="w-full font-mono"
-              onKeyDown={(e) => {
-                if (e.key === 'Enter' && apiKey.trim()) void saveApiKey(apiKey.trim(), 'anthropic');
-              }}
-            />
-
-            {apiKeyError && (
-              <p className="text-xs text-destructive">{apiKeyError}</p>
+            {ollamaStatus === 'ok' && (
+              <p className="text-xs text-success">Ollama encontrado em localhost:11434.</p>
+            )}
+            {ollamaStatus === 'missing' && (
+              <p className="text-xs text-destructive">
+                Não encontrei o Ollama respondendo em localhost:11434. Inicie o Ollama e tente de novo.
+              </p>
             )}
 
             <div className="flex gap-2">
@@ -303,16 +319,16 @@ export function SetupWizard({ onComplete }: Readonly<SetupWizardProps>) {
                 Voltar
               </Button>
               <Button
-                onClick={() => { if (apiKey.trim()) void saveApiKey(apiKey.trim(), 'anthropic'); }}
-                disabled={!apiKey.trim() || savingKey}
+                onClick={() => void checkOllama()}
+                disabled={checkingOllama}
                 className="flex-1 flex items-center justify-center gap-2"
               >
-                {savingKey ? (
+                {checkingOllama ? (
                   <>
                     <Spinner size={14} />
-                    Salvando...
+                    Verificando...
                   </>
-                ) : 'Conectar'}
+                ) : 'Já instalei, verificar'}
               </Button>
             </div>
           </div>
