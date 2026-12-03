@@ -82,6 +82,7 @@ shadow/
 ├── cmd/shadow-launcher/        Native Go launcher → shadow.exe / shadow
 ├── scripts/
 │   ├── launch.sh               Mac/Linux entrypoint
+│   ├── launch.bat              Windows entrypoint (winget installs missing deps)
 │   └── install-shortcut.ps1    Creates Desktop shortcut on Windows
 ├── .github/workflows/ci.yml    Go tests · Web lint + test + build · launcher (3 OS)
 ├── start.ps1                   Windows entrypoint (builds + runs launcher)
@@ -135,7 +136,7 @@ shadow/
 | **Node.js** | 18.18+ | Frontend (o CI usa 22) |
 | **Git** | any | Version control |
 
-Nothing installs these for you on Windows: `start.ps1` checks for `go` and stops with a link to https://go.dev/dl/ when it is missing. On macOS and Linux, `scripts/launch.sh` tries `brew install` for whatever is missing and exits if Homebrew is not there. The launcher itself only installs the `web/` npm deps.
+Nothing installs these for you on Windows when you use `start.ps1`: it checks for `go` and stops with a link to https://go.dev/dl/ when it is missing. `scripts/launch.bat` is the exception: it tries `winget install` for Git, Go and Node when they are missing. On macOS and Linux, `scripts/launch.sh` tries `brew install` for whatever is missing and exits if Homebrew is not there. The launcher itself only installs the `web/` npm deps.
 
 ---
 
