@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { promises as fs } from 'node:fs';
-import path from 'node:path';
+import { resolveInside, resolveInsideRoots } from '../_lib/fs-safety';
 
 export const dynamic = 'force-dynamic';
 
@@ -12,11 +12,17 @@ export async function GET(req: NextRequest) {
   if (!dir || !rel) {
     return NextResponse.json({ error: 'dir e path obrigatorios' }, { status: 400 });
   }
-  const root = path.resolve(dir);
-  const target = path.resolve(root, rel);
-  if (target !== root && !target.startsWith(root + path.sep)) {
+
+  const root = await resolveInsideRoots(dir);
+  if (!root) {
+    return NextResponse.json({ error: 'diretorio fora das raizes permitidas' }, { status: 403 });
+  }
+
+  const target = await resolveInside(root, rel);
+  if (!target) {
     return NextResponse.json({ error: 'caminho fora do diretorio de trabalho' }, { status: 400 });
   }
+
   try {
     const stat = await fs.stat(target);
     if (!stat.isFile()) {

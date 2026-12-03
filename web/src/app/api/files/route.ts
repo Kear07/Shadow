@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { promises as fs } from 'node:fs';
 import path from 'node:path';
+import { resolveInsideRoots } from './_lib/fs-safety';
 
 export const dynamic = 'force-dynamic';
 
@@ -48,7 +49,14 @@ export async function GET(req: NextRequest) {
   if (!dir) {
     return NextResponse.json({ items: [], error: 'dir obrigatorio' }, { status: 400 });
   }
+  const root = await resolveInsideRoots(dir);
+  if (!root) {
+    return NextResponse.json(
+      { items: [], error: 'diretorio fora das raizes permitidas' },
+      { status: 403 },
+    );
+  }
   const items: Item[] = [];
-  await walk(path.resolve(dir), '', query, items, 0);
+  await walk(root, '', query, items, 0);
   return NextResponse.json({ items });
 }
