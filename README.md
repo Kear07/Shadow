@@ -75,7 +75,7 @@ shadow/
 ├── scripts/
 │   ├── install.ps1                The installer itself (steps, progress, logo)
 │   ├── launch.sh               Mac/Linux entrypoint
-│   ├── launch.bat              Windows entrypoint (winget installs missing deps)
+│   ├── launch.bat                 Alias for install.cmd (kept for old shortcuts)
 │   └── install-shortcut.ps1    Creates Desktop shortcut on Windows
 ├── install.cmd                    Windows: the only entry point (double-click)
 ├── .github/workflows/ci.yml    Go tests · Web lint + test + build · launcher (3 OS)
@@ -187,11 +187,11 @@ The file API (`web/src/app/api/files/`) is sandboxed. `SHADOW_FS_ROOTS` lists th
 
 **Terminal looks broken after a while (boxes/borders garbled)**
 
-You're using `cmd.exe`, which has poor Unicode/ANSI support. Run via `start.ps1` — it prefers Windows Terminal automatically. If you don't have it, install from the Microsoft Store (free).
+You're using `cmd.exe`, which has poor Unicode/ANSI support. Run via `install.cmd` — it prefers Windows Terminal automatically. If you don't have it, install from the Microsoft Store (free).
 
 **`shadow.exe` is locked / can't rebuild**
 
-Shadow is still running. Close it first (Ctrl+C in the launcher window or `make stop`), then rebuild with `make launcher` or `start.ps1 -Rebuild`.
+Shadow is still running. Close it first (Ctrl+C in the launcher window or `make stop`), then rebuild with `make launcher`.
 
 **Ports 3001 or 4080 already in use**
 
@@ -199,7 +199,7 @@ The launcher kills stale processes on those ports automatically. If something el
 
 **`go: command not found` / `node: command not found`**
 
-`start.ps1` stops and points to the download page; it does not install anything. On macOS/Linux, `scripts/launch.sh` tries Homebrew first. Install manually:
+`install.cmd` installs Go and Node with winget; when it cannot, it points to the download page. On macOS/Linux, `scripts/launch.sh` tries Homebrew first. Install manually:
 
 - Go — https://go.dev/dl/
 - Node — https://nodejs.org/
