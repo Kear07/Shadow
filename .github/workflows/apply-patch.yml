@@ -1,0 +1,55 @@
+name: apply-patch
+
+on:
+  push:
+    branches: [feat/prompt-cache-stability]
+
+permissions:
+  contents: write
+
+jobs:
+  apply:
+    name: Apply patch and verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check whether the patch is already applied
+        id: check
+        run: |
+          if grep -q "TestApplyCacheBreakpoints_CoreToolGetsCache" server/internal/provider/anthropic_test.go; then
+            echo "applied=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "applied=no" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-go@v5
+        if: steps.check.outputs.applied == 'no'
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+
+      - name: Apply patch
+        if: steps.check.outputs.applied == 'no'
+        run: |
+          python3 .github/.github/patch_a.py
+          python3 .github/.github/patch_b.py
+          python3 .github/.github/patch_c.py
+          python3 .github/.github/patch_d.py
+
+      - name: Build, vet and test
+        if: steps.check.outputs.applied == 'no'
+        working-directory: server
+        run: |
+          go build ./...
+          go vet ./...
+          go test ./...
+
+      - name: Commit and push
+        if: steps.check.outputs.applied == 'no'
+        run: |
+          git config user.name "shadow-bot"
+          git config user.email "shadow-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "feat(engine): stable prompt prefix and on-demand tool loading"
+          git push origin HEAD:feat/prompt-cache-stability
