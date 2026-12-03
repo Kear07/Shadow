@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 )
@@ -239,5 +240,103 @@ func TestTokenAuthMiddleware_AcceptsValidToken(t *testing.T) {
 
 	if !called {
 		t.Error("valid token should allow access")
+	}
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// /event under the token
+// ──────────────────────────────────────────────────────────────────────────────
+
+func TestTokenAuthMiddleware_EventRequiresToken(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	mw := TokenAuthMiddleware(rot, map[string]bool{"/auth/token": true, "/healthz": true})
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("SSE must not be reachable without a token")
+	}))
+
+	req := httptest.NewRequest("GET", "/event", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d", w.Code)
+	}
+}
+
+func TestTokenAuthMiddleware_EventAcceptsQueryToken(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	token, _ := rot.CurrentToken()
+	mw := TokenAuthMiddleware(rot, nil)
+
+	called := false
+	gotQuery := ""
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+		gotQuery = r.URL.RawQuery
+	}))
+
+	req := httptest.NewRequest("GET", "/event?token="+token+"&directory=%2Ftmp", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	if !called {
+		t.Fatal("valid query token should open the SSE stream")
+	}
+	if strings.Contains(gotQuery, "token=") {
+		t.Errorf("token must be stripped before the handler, got query %q", gotQuery)
+	}
+	if !strings.Contains(gotQuery, "directory=") {
+		t.Errorf("other query params must survive, got query %q", gotQuery)
+	}
+}
+
+func TestTokenAuthMiddleware_EventRejectsBadQueryToken(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	mw := TokenAuthMiddleware(rot, nil)
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("invalid query token must not open the SSE stream")
+	}))
+
+	req := httptest.NewRequest("GET", "/event?token=deadbeef", nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d", w.Code)
+	}
+}
+
+func TestTokenAuthMiddleware_EventAcceptsBearer(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	token, _ := rot.CurrentToken()
+	mw := TokenAuthMiddleware(rot, nil)
+
+	called := false
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		called = true
+	}))
+
+	req := httptest.NewRequest("GET", "/event", nil)
+	req.Header.Set("Authorization", "Bearer "+token)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	if !called {
+		t.Error("Bearer token should open the SSE stream")
+	}
+}
+
+func TestTokenAuthMiddleware_QueryTokenOnlyForEvent(t *testing.T) {
+	rot, _ := NewTokenRotator("boot")
+	token, _ := rot.CurrentToken()
+	mw := TokenAuthMiddleware(rot, nil)
+	handler := mw(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		t.Error("query token must not authenticate other routes")
+	}))
+
+	req := httptest.NewRequest("GET", "/session?token="+token, nil)
+	w := httptest.NewRecorder()
+	handler.ServeHTTP(w, req)
+
+	if w.Code != http.StatusUnauthorized {
+		t.Errorf("expected 401, got %d", w.Code)
 	}
 }
