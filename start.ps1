@@ -1,7 +1,7 @@
-# Shadow — entrypoint principal (Windows)
+# Shadow - entrypoint interno (Windows). O usuario entra pelo install.cmd.
 # ────────────────────────────────────────
-# Builda o launcher nativo se não existe, depois roda no Windows Terminal
-# (cai no cmd.exe se Windows Terminal não estiver instalado).
+# Compila o launcher nativo se ele nao existe, depois roda no Windows Terminal
+# (cai no cmd.exe se o Windows Terminal nao estiver instalado).
 #
 # Uso:
 #   .\start.ps1            → modo normal
@@ -22,7 +22,7 @@ $LauncherSrc = Join-Path $Root 'cmd\shadow-launcher'
 # ── Build do launcher se necessário ─────────────────────────────
 $needsBuild = $Rebuild -or -not (Test-Path $Launcher)
 if (-not $needsBuild) {
-    # Rebuild se o source foi modificado depois do binário
+    # Rebuild se o source foi modificado depois do binario
     $binTime = (Get-Item $Launcher).LastWriteTime
     $srcTime = (Get-ChildItem $LauncherSrc -Filter *.go |
                 Sort-Object LastWriteTime -Descending |
@@ -31,7 +31,7 @@ if (-not $needsBuild) {
 }
 
 if ($needsBuild) {
-    Write-Host "Building launcher..." -ForegroundColor Cyan
+    Write-Host "Compilando o launcher..." -ForegroundColor Cyan
     if (-not (Get-Command go -ErrorAction SilentlyContinue)) {
         Write-Host "Go nao encontrado. Instale: https://go.dev/dl/" -ForegroundColor Red
         exit 1
@@ -39,7 +39,7 @@ if ($needsBuild) {
     Push-Location $LauncherSrc
     try {
         & go build -ldflags='-s -w' -o $Launcher .
-        if ($LASTEXITCODE -ne 0) { throw "go build falhou" }
+        if ($LASTEXITCODE -ne 0) { throw "a compilacao do launcher falhou" }
     } finally { Pop-Location }
     Write-Host "Launcher pronto." -ForegroundColor Green
 }
