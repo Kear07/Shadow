@@ -1597,39 +1597,42 @@ func injectFilesystemPaths(key string, args []string) []string {
 	}
 
 	// Discover root paths.
+	//
+	// Nunca injetamos a raiz de um volume (C:\, /, /mnt/c): isso entrega a
+	// máquina inteira ao agente, C:\Windows incluído. O que ele precisa é o
+	// diretório de trabalho do projeto e, no máximo, a pasta do usuário.
 	var roots []string
 
-	// Always include home directory.
+	if wd, err := os.Getwd(); err == nil {
+		roots = append(roots, wd)
+	}
 	if home, err := os.UserHomeDir(); err == nil {
 		roots = append(roots, home)
 	}
 
-	// Platform-specific root discovery.
-	if os.PathSeparator == '\\' {
-		// Windows: scan for available drive letters.
-		for letter := 'A'; letter <= 'Z'; letter++ {
-			drive := string(letter) + ":\\"
-			if fi, err := os.Stat(drive); err == nil && fi.IsDir() {
-				roots = append(roots, drive)
-			}
-		}
-	} else {
-		// Unix/macOS: root is enough.
-		roots = append(roots, "/")
-	}
-
-	// Deduplicate (home might be under a drive we already added, but the
-	// filesystem MCP server handles overlapping paths gracefully).
+	// Deduplicate and drop anything that is a filesystem root.
 	seen := make(map[string]bool, len(roots))
 	var unique []string
 	for _, r := range roots {
 		norm := filepath.Clean(r)
-		if !seen[norm] {
-			seen[norm] = true
-			unique = append(unique, norm)
+		if norm == "" || norm == "." || isFilesystemRoot(norm) || seen[norm] {
+			continue
 		}
+		seen[norm] = true
+		unique = append(unique, norm)
+	}
+
+	if len(unique) == 0 {
+		slog.Warn("mcp: no safe directory to inject for filesystem server, leaving it without paths")
+		return args
 	}
 
 	slog.Info("mcp: auto-injecting filesystem paths", "paths", unique)
 	return append(args, unique...)
+}
+
+// isFilesystemRoot reports whether p is the root of a volume ("/", "C:\",
+// "\\server\share\"), which must never be handed to the filesystem MCP.
+func isFilesystemRoot(p string) bool {
+	return filepath.Dir(p) == p
 }

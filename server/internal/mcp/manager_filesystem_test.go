@@ -1,8 +1,8 @@
 package mcp
 
 import (
-	"runtime"
-	"strings"
+	"os"
+	"path/filepath"
 	"testing"
 )
 
@@ -32,8 +32,8 @@ func TestInjectFilesystemPaths_DetectsByPackageName(t *testing.T) {
 
 func TestInjectFilesystemPaths_RespectsUserPaths(t *testing.T) {
 	var args []string
-	if runtime.GOOS == "windows" {
-		args = []string{"--yes", "@modelcontextprotocol/server-filesystem", "C:\\Users"}
+	if os.PathSeparator == '\\' {
+		args = []string{"--yes", "@modelcontextprotocol/server-filesystem", `C:\Users`}
 	} else {
 		args = []string{"--yes", "@modelcontextprotocol/server-filesystem", "/home"}
 	}
@@ -43,37 +43,41 @@ func TestInjectFilesystemPaths_RespectsUserPaths(t *testing.T) {
 	}
 }
 
-func TestInjectFilesystemPaths_InjectsRootPaths(t *testing.T) {
+// A raiz de um volume nunca pode ser injetada: é a máquina inteira, C:\Windows
+// incluído. O agente recebe o diretório de trabalho do projeto.
+func TestInjectFilesystemPaths_NeverInjectsFilesystemRoot(t *testing.T) {
 	args := []string{"--yes", "@modelcontextprotocol/server-filesystem"}
 	result := injectFilesystemPaths("filesystem", args)
-
 	injected := result[len(args):]
+
 	if len(injected) == 0 {
 		t.Fatal("should inject at least one path")
 	}
 
-	if runtime.GOOS == "windows" {
-		// Should have at least C:\
-		found := false
-		for _, p := range injected {
-			if strings.HasSuffix(p, ":\\") || p == "C:\\" {
-				found = true
-				break
-			}
+	for _, p := range injected {
+		if isFilesystemRoot(filepath.Clean(p)) {
+			t.Errorf("injected a filesystem root %q; the agent must not get the whole disk", p)
 		}
-		if !found {
-			t.Errorf("on Windows should inject drive letters, got: %v", injected)
+	}
+
+	wd, err := os.Getwd()
+	if err != nil {
+		t.Fatalf("os.Getwd: %v", err)
+	}
+	want := filepath.Clean(wd)
+	if isFilesystemRoot(want) {
+		// Rodando da raiz do volume: não há o que injetar com segurança.
+		return
+	}
+
+	found := false
+	for _, p := range injected {
+		if p == want {
+			found = true
+			break
 		}
-	} else {
-		found := false
-		for _, p := range injected {
-			if p == "/" {
-				found = true
-				break
-			}
-		}
-		if !found {
-			t.Errorf("on Unix should inject /, got: %v", injected)
-		}
+	}
+	if !found {
+		t.Errorf("should inject the working directory %q, got: %v", want, injected)
 	}
 }
