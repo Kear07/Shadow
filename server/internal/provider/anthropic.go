@@ -365,13 +365,13 @@ func (p *AnthropicProvider) Complete(ctx context.Context, req CompletionRequest)
 	}
 
 	// Prompt caching optimization: place cache_control breakpoints on the last
-	// tool definition and the second-to-last message. Together with system block
-	// caching above, this uses 3 of the 4 available breakpoints. Tools are stable
-	// across the entire agentic loop, and everything up to the penultimate message
-	// is an identical prefix between iterations (delta is just the last assistant
-	// response + tool results). At median ~5-15s between iterations this achieves
-	// ~85%+ cache hit rate on the full input context.
-	applyCacheBreakpoints(params.Tools, params.Messages)
+	// core tool, the last tool definition and the second-to-last message. Together
+	// with system block caching above, this uses all 4 available breakpoints.
+	// Tools are stable across the entire agentic loop, and everything up to the
+	// penultimate message is an identical prefix between iterations (delta is just
+	// the last assistant response + tool results). At median ~5-15s between
+	// iterations this achieves ~85%+ cache hit rate on the full input context.
+	applyCacheBreakpoints(params.Tools, params.Messages, req.StableToolNames)
 
 	// Extended thinking: map variant → budget_tokens.
 	// When thinking is enabled, max_tokens IS required (must be > budget_tokens).
@@ -769,13 +769,41 @@ func convertToolsToSDK(tools []map[string]any) []anthropic.ToolUnionParam {
 	return sdkTools
 }
 
-// applyCacheBreakpoints places cache_control: ephemeral on the last tool definition
-// and the second-to-last message. Combined with system block caching, this uses 3 of
-// the 4 available Anthropic cache breakpoints, covering the full stable prefix:
+// applyCacheBreakpoints places cache_control: ephemeral on the last core tool,
+// the last tool definition and the second-to-last message. Combined with system
+// block caching, this uses all 4 available Anthropic cache breakpoints, covering
+// the full stable prefix:
 //   - Breakpoint 1: system blocks (set by caller)
-//   - Breakpoint 2: last tool definition (tools don't change within a session)
-//   - Breakpoint 3: penultimate message (everything before the latest exchange is stable)
-func applyCacheBreakpoints(tools []anthropic.ToolUnionParam, messages []anthropic.MessageParam) {
+//   - Breakpoint 2: last core tool definition (stableToolNames)
+//   - Breakpoint 3: last tool definition (tools don't change within a session)
+//   - Breakpoint 4: penultimate message (everything before the latest exchange is stable)
+//
+// stableToolNames are the tools that are always sent (the native tool registry).
+// MCP and skill tools are added on top of them and can change between sessions;
+// caching up to the last core tool keeps that block from being invalidated.
+// Tools are sorted by name, so the boundary is the last core tool in that order.
+// When it is already the last tool, the breakpoint below covers it and nothing
+// is added.
+func applyCacheBreakpoints(tools []anthropic.ToolUnionParam, messages []anthropic.MessageParam, stableToolNames []string) {
+	// Cache the last core tool definition, so the always-present block stays
+	// cached even when tools are added after it.
+	if len(stableToolNames) > 0 && len(tools) > 1 {
+		core := make(map[string]bool, len(stableToolNames))
+		for _, name := range stableToolNames {
+			core[name] = true
+		}
+		for i := len(tools) - 1; i >= 0; i-- {
+			t := tools[i].OfTool
+			if t == nil || !core[t.Name] {
+				continue
+			}
+			if i < len(tools)-1 {
+				t.CacheControl = anthropic.NewCacheControlEphemeralParam()
+			}
+			break
+		}
+	}
+
 	// Cache the last tool definition — tools are built once before the agentic loop
 	// and remain identical across all iterations.
 	if n := len(tools); n > 0 {

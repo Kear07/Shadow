@@ -993,7 +993,7 @@ func (s *sqliteStore) GetScoredMemories(contextTags string, limit int) ([]*Memor
 		         END
 		       , 0) AS score
 		FROM memories
-		ORDER BY score DESC
+		ORDER BY score DESC, id ASC
 		LIMIT ?
 	`, tagBoostSQL)
 	args = append(args, limit)
@@ -1160,6 +1160,17 @@ func (s *sqliteStore) ResetMemories() (int64, error) {
 		return 0, fmt.Errorf("session/sqlite: reset memories: %w", err)
 	}
 	n, _ := res.RowsAffected()
+	return n, nil
+}
+
+// CountMemories returns the total number of stored memories. The engine uses it
+// to invalidate the per-session memory freeze as soon as a memory is saved or
+// deleted, so the injected block only changes when the set of memories does.
+func (s *sqliteStore) CountMemories() (int, error) {
+	var n int
+	if err := s.db.QueryRow(`SELECT COUNT(*) FROM memories`).Scan(&n); err != nil {
+		return 0, fmt.Errorf("session/sqlite: count memories: %w", err)
+	}
 	return n, nil
 }
 

@@ -288,7 +288,7 @@ func (e *Engine) buildTemplateVars(sessionID, directory string, agent *resolvedA
 			memCtx := e.buildMemoryContextRecent(10)
 			vars["memories_list"] = stripContentItems(memCtx, "long-term-memory")
 		default: // "full"
-			memCtx := e.buildMemoryContext()
+			memCtx := e.buildMemoryContextForSession(sessionID)
 			vars["memories_list"] = stripContentItems(memCtx, "long-term-memory")
 		}
 	}

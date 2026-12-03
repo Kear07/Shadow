@@ -606,6 +606,51 @@ func validateToolCallPairs(msgs []provider.Message) []provider.Message {
 // Memory auto-injection
 // ---------------------------------------------------------------------------
 
+// memoryFreezeEntry holds a session's frozen long-term-memory block together
+// with the number of stored memories it was built from. The block is rebuilt
+// only when that count changes, i.e. when a memory was saved or deleted.
+type memoryFreezeEntry struct {
+	block string
+	count int
+}
+
+// MemoryCounter is an optional interface for memory stores that can report how
+// many memories they hold. When the store implements it, the per-session memory
+// freeze is invalidated as soon as a memory is saved or deleted; when it does
+// not, the block stays frozen for the whole session.
+type MemoryCounter interface {
+	CountMemories() (int, error)
+}
+
+// buildMemoryContextForSession returns the long-term-memory block for a session,
+// frozen after the first build so the system prompt prefix stays stable across
+// turns and the provider's prompt cache keeps hitting. The block is rebuilt when
+// the number of stored memories changes, so a memory saved mid-session still
+// shows up on the next turn.
+func (e *Engine) buildMemoryContextForSession(sessionID string) string {
+	block := e.buildMemoryContext()
+	if sessionID == "" {
+		return block
+	}
+
+	// -1 means the store cannot report a count: the block then stays frozen for
+	// the whole session, which is still better than a prefix that reorders.
+	count := -1
+	if counter, ok := e.memoryStore.(MemoryCounter); ok {
+		if n, err := counter.CountMemories(); err == nil {
+			count = n
+		}
+	}
+
+	if v, ok := e.memoryFreeze.Load(sessionID); ok {
+		if entry, ok := v.(*memoryFreezeEntry); ok && entry.count == count {
+			return entry.block
+		}
+	}
+	e.memoryFreeze.Store(sessionID, &memoryFreezeEntry{block: block, count: count})
+	return block
+}
+
 // buildMemoryContext fetches scored persistent memories and formats them as
 // a context block to be appended to the system prompt.
 func (e *Engine) buildMemoryContext() string {

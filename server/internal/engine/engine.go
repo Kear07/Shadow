@@ -217,6 +217,12 @@ type Engine struct {
 	// sub-agents can inherit the parent session's disabled skills. Keyed by sessionID.
 	skillsDisabledPerSession sync.Map // map[string][]string
 
+	// memoryFreeze caches each session's long-term-memory block so the system
+	// prompt prefix stays byte-identical across turns and the provider's prompt
+	// cache keeps hitting. Keyed by sessionID; invalidated when the number of
+	// stored memories changes. See buildMemoryContextForSession.
+	memoryFreeze sync.Map // map[string]*memoryFreezeEntry
+
 	// waiters stores per-session channels for PromptAndWait callers.
 	// When a session finishes, the error (or nil) is sent through the channel.
 	waiters   map[string]chan error
@@ -1072,6 +1078,17 @@ func (e *Engine) run(ctx context.Context, sessionID, directory string, req Promp
 	// change mid-session (MCP servers, skills, native tools are stable).
 	// This avoids ~90 json.Unmarshal + MCP AllTools() lock acquisitions per iteration.
 	allTools := e.tools.OpenAITools()
+	// Native tools are the always-present core; MCP and skill tools are added on
+	// top of them. The provider caches the block up to the last core tool so
+	// tools added later don't invalidate it.
+	coreToolNames := make([]string, 0, len(allTools))
+	for _, t := range allTools {
+		if fn, ok := t["function"].(map[string]any); ok {
+			if name, ok := fn["name"].(string); ok {
+				coreToolNames = append(coreToolNames, name)
+			}
+		}
+	}
 	if e.mcpMgr != nil {
 		mcpTools := filterMcpTools(e.mcpMgr.AllTools(), req.McpDisabled)
 		for _, t := range mcpTools {
@@ -1286,6 +1303,7 @@ func (e *Engine) run(ctx context.Context, sessionID, directory string, req Promp
 				}
 				return nil
 			}(),
+			StableToolNames: coreToolNames,
 		})
 		llmAttrs := genAIAttrs(providerID, modelID)
 		e.trackCount("gen_ai.client.operation.count", 1, llmAttrs)
