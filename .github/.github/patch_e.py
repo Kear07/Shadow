@@ -5,10 +5,10 @@ DATA = (
     'dC8vIG1lbW9yeUZyZWV6ZSBjYWNoZXMgZWFjaCBzZXNzaW9uJ3MgbG9uZy10ZXJtLW1lbW9y'
     'eSBibG9jayBzbyB0aGUgc3lzdGVtIiwgIlx0Ly8gcHJvbXB0IHByZWZpeCBzdGF5cyBieXRl'
     'LWlkZW50aWNhbCBhY3Jvc3MgdHVybnMgYW5kIHRoZSBwcm92aWRlcidzIHByb21wdCIsICJc'
-    'dC8vIGNhY2hlIGtlZXBzIGhpdHRpbmcuIEtleWVkIGJ5IHNlc3Npb25JRDtcbmludmFsaWRh'
-    'dGVkIHdoZW4gdGhlIG51bWJlciBvZiIsICJcdC8vIHN0b3JlZCBtZW1vcmllcyBjaGFuZ2Vz'
-    'LiBTZWUgYnVpbGRNZW1vcnlDb250ZXh0Rm9yU2Vzc2lvbi4iLCAiXHRtZW1vcnlGcmVlemUg'
-    'c3luYy5NYXAgLy8gbWFwW3N0cmluZ10qbWVtb3J5RnJlZXplRW50cnkiXV19XX0='
+    'dC8vIGNhY2hlIGtlZXBzIGhpdHRpbmcuIEtleWVkIGJ5IHNlc3Npb25JRDsgaW52YWxpZGF0'
+    'ZWQgd2hlbiB0aGUgbnVtYmVyIG9mIiwgIlx0Ly8gc3RvcmVkIG1lbW9yaWVzIGNoYW5nZXMu'
+    'IFNlZSBidWlsZE1lbW9yeUNvbnRleHRGb3JTZXNzaW9uLiIsICJcdG1lbW9yeUZyZWV6ZSBz'
+    'eW5jLk1hcCAvLyBtYXBbc3RyaW5nXSptZW1vcnlGcmVlemVFbnRyeSJdXV19'
 )
 
 HUNKS = json.loads(base64.b64decode(DATA).decode())
