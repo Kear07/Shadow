@@ -1,0 +1,77 @@
+name: Windows installer
+
+on:
+  push:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: installer-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  entrypoints:
+    name: Entrypoints (Windows)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Parse PowerShell scripts
+        shell: pwsh
+        run: |
+          $files = @('start.ps1', 'scripts/install.ps1', 'scripts/install-shortcut.ps1')
+          $failed = $false
+          foreach ($f in $files) {
+            if (-not (Test-Path $f)) {
+              Write-Host "::error file=$f::arquivo nao encontrado"
+              $failed = $true
+              continue
+            }
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $f).Path, [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) {
+              foreach ($e in $errors) {
+                Write-Host "::error file=$f,line=$($e.Extent.StartLineNumber)::$($e.Message)"
+              }
+              $failed = $true
+            } else {
+              Write-Host "OK  $f"
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Check Windows entrypoints
+        shell: pwsh
+        run: |
+          $failed = $false
+          $expected = [ordered]@{
+            'install.cmd'        = 'scripts\install.ps1'
+            'start.cmd'          = 'start.ps1'
+            'scripts\launch.bat' = 'install.cmd'
+          }
+          foreach ($file in $expected.Keys) {
+            if (-not (Test-Path $file)) {
+              Write-Host "::error file=$file::arquivo nao encontrado"
+              $failed = $true
+              continue
+            }
+            $text = Get-Content $file -Raw
+            if ($text -notmatch [regex]::Escape($expected[$file])) {
+              Write-Host "::error file=$file::nao chama $($expected[$file])"
+              $failed = $true
+            } else {
+              Write-Host "OK  $file -> $($expected[$file])"
+            }
+          }
+          if ($failed) { exit 1 }
+
+      - name: Installer dry run
+        shell: pwsh
+        run: |
+          ./scripts/install.ps1 -Check
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
