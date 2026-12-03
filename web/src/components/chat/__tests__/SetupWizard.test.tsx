@@ -37,12 +37,10 @@ describe("SetupWizard", () => {
       .mockResolvedValueOnce({ ok: true }) // /healthz
       .mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ anthropic: { authenticated: true } }),
+        json: () => Promise.resolve({ ollama: { authenticated: true } }),
       }); // /provider/auth
-
     const onComplete = vi.fn();
     render(<SetupWizard onComplete={onComplete} />);
-
     await waitFor(() => {
       expect(onComplete).toHaveBeenCalledOnce();
     }, { timeout: 3000 });
@@ -53,68 +51,47 @@ describe("SetupWizard", () => {
       .mockResolvedValueOnce({ ok: true }) // /healthz
       .mockResolvedValueOnce({
         ok: true,
-        json: () => Promise.resolve({ anthropic: { authenticated: false } }),
+        json: () => Promise.resolve({ ollama: { authenticated: false } }),
       }); // /provider/auth
-
     render(<SetupWizard />);
-
     await waitFor(() => {
       expect(screen.getByText("Conectar provider de IA")).toBeDefined();
     }, { timeout: 3000 });
   });
 
-  it("deve exibir opção Anthropic no choose-provider", async () => {
+  it("deve exibir opção Ollama no choose-provider", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({}),
-      });
-
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({}) });
     render(<SetupWizard />);
-
     await waitFor(() => {
-      expect(screen.getByText("Anthropic")).toBeDefined();
+      expect(screen.getByText("Ollama (local)")).toBeDefined();
     }, { timeout: 3000 });
   });
 
-  it("deve ir pra auth-anthropic ao clicar em Anthropic", async () => {
+  it("deve ir pra auth-ollama ao clicar em Ollama", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({}),
-      });
-
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({}) });
     render(<SetupWizard />);
-
     await waitFor(() => {
-      expect(screen.getByText("Anthropic")).toBeDefined();
+      expect(screen.getByText("Ollama (local)")).toBeDefined();
     }, { timeout: 3000 });
-
-    fireEvent.click(screen.getByText("Anthropic"));
-
+    fireEvent.click(screen.getByText("Ollama (local)"));
     await waitFor(() => {
-      expect(screen.getByText("API key — Anthropic")).toBeDefined();
+      expect(screen.getByText("Ollama — local")).toBeDefined();
     });
   });
 
-  it("deve ter botão Voltar na tela de anthropic", async () => {
+  it("deve ter botão Voltar na tela de ollama", async () => {
     mockFetch
       .mockResolvedValueOnce({ ok: true })
-      .mockResolvedValueOnce({
-        ok: true,
-        json: () => Promise.resolve({}),
-      });
-
+      .mockResolvedValueOnce({ ok: true, json: () => Promise.resolve({}) });
     render(<SetupWizard />);
-
     await waitFor(() => {
-      expect(screen.getByText("Anthropic")).toBeDefined();
+      expect(screen.getByText("Ollama (local)")).toBeDefined();
     }, { timeout: 3000 });
-
-    fireEvent.click(screen.getByText("Anthropic"));
-
+    fireEvent.click(screen.getByText("Ollama (local)"));
     await waitFor(() => {
       expect(screen.getByText("Voltar")).toBeDefined();
     });
