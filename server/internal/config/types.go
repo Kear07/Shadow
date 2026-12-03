@@ -8,8 +8,8 @@ import (
 // Config represents the ghost-server configuration, loaded from opencode.json.
 type Config struct {
 	Schema     string               `json:"$schema,omitempty"`
-	Provider   string               `json:"provider"`
-	Model      string               `json:"model"`
+	Provider   string               `json:"provider,omitempty"`
+	Model      string               `json:"model,omitempty"`
 	Agent      AgentConfig          `json:"agent"`
 	Tools      map[string]any       `json:"tools"`
 	Permission map[string]any       `json:"permission"`
