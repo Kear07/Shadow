@@ -1,7 +1,9 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -474,6 +476,27 @@ func TestLoggingMiddleware_PropagatesRequestID(t *testing.T) {
 	}
 	if len(body) != 36 {
 		t.Errorf("expected UUID-length (36), got %d: %q", len(body), body)
+	}
+}
+
+func TestLoggingMiddleware_DoesNotLogQueryString(t *testing.T) {
+	// The SSE token may travel as ?token=; the access log must never carry it.
+	var buf bytes.Buffer
+	prev := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&buf, nil)))
+	defer slog.SetDefault(prev)
+
+	handler := LoggingMiddleware(nil)(okHandler())
+
+	req := httptest.NewRequest(http.MethodGet, "/event?token=super-secret-token", nil)
+	handler.ServeHTTP(httptest.NewRecorder(), req)
+
+	out := buf.String()
+	if strings.Contains(out, "super-secret-token") {
+		t.Errorf("log line must not carry the query token, got %q", out)
+	}
+	if !strings.Contains(out, "/event") {
+		t.Errorf("log line should still name the path, got %q", out)
 	}
 }
 

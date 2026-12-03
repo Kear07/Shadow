@@ -14,6 +14,13 @@
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+// Token rotativo controlável: o SSE precisa mandar o Bearer no header.
+const authTokenMock = vi.hoisted(() => ({ value: "test-token" as string | null }));
+
+vi.mock("@/lib/auth-token", () => ({
+  getAuthToken: vi.fn(async () => authTokenMock.value),
+}));
+
 // Mock do connectionStore antes de importar o módulo
 vi.mock("@/store/connectionStore", () => ({
   useConnectionStore: {
@@ -77,6 +84,7 @@ function createOptions(overrides?: Partial<SSEConnectionOptions>): SSEConnection
 describe("startSSEConnection", () => {
   beforeEach(() => {
     vi.restoreAllMocks();
+    authTokenMock.value = "test-token";
   });
 
   it("deve parsear eventos SSE corretamente", async () => {
@@ -340,6 +348,32 @@ describe("startSSEConnection", () => {
     const callArgs = fetchSpy.mock.calls[0]!;
     const headers = (callArgs[1] as RequestInit).headers as Record<string, string>;
     expect(headers["Last-Event-ID"]).toBeUndefined();
+  });
+
+  it("deve enviar o Bearer do token rotativo no header Authorization", async () => {
+    authTokenMock.value = "abc123";
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(createSSEStream([]), { status: 200 }),
+    );
+
+    await startSSEConnection(createOptions());
+
+    const callArgs = fetchSpy.mock.calls[0]!;
+    const headers = (callArgs[1] as RequestInit).headers as Record<string, string>;
+    expect(headers["Authorization"]).toBe("Bearer abc123");
+  });
+
+  it("NÃO deve enviar Authorization quando não há token", async () => {
+    authTokenMock.value = null;
+    const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
+      new Response(createSSEStream([]), { status: 200 }),
+    );
+
+    await startSSEConnection(createOptions());
+
+    const callArgs = fetchSpy.mock.calls[0]!;
+    const headers = (callArgs[1] as RequestInit).headers as Record<string, string>;
+    expect(headers["Authorization"]).toBeUndefined();
   });
 
   it("deve detectar reconexão quando lastEventId está presente", async () => {
