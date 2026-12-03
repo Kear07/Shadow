@@ -275,9 +275,19 @@ func TokenAuthMiddleware(rotator *TokenRotator, exemptPaths map[string]bool) fun
 				return
 			}
 
-			// SSE endpoint uses query param token (EventSource doesn't support headers)
-			if r.URL.Path == "/event" {
-				if token := r.URL.Query().Get("token"); token != "" && rotator.ValidateToken(token) {
+			// SSE endpoint: a native EventSource cannot send an Authorization
+			// header, so /event also accepts the token as ?token=. The token is
+			// read here and stripped from the request before the handler runs, so
+			// no handler, log line or metric downstream ever sees it.
+			if r.URL.Path == "/event" && r.Method == http.MethodGet {
+				if q := r.URL.Query(); q.Get("token") != "" {
+					if !rotator.ValidateToken(q.Get("token")) {
+						w.WriteHeader(http.StatusUnauthorized)
+						_ = json.NewEncoder(w).Encode(map[string]string{"error": "token expired"})
+						return
+					}
+					q.Del("token")
+					r.URL.RawQuery = q.Encode()
 					next.ServeHTTP(w, r)
 					return
 				}
