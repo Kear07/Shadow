@@ -546,7 +546,7 @@ func main() {
 	}
 	cronjobSched := cronjob.NewScheduler(
 		cronjobStore,
-		eng,
+		&cronjobEngineAdapter{eng: eng},
 		hub,
 		&cronjobAgentAdapter{store: store},
 		&cronjobModelAdapter{registry: providerRegistry},
@@ -748,4 +748,25 @@ func (a *cronjobModelAdapter) DefaultProviderID() string {
 
 func (a *cronjobModelAdapter) DefaultModelID() string {
 	return a.registry.DefaultModel()
+}
+
+// cronjobEngineAdapter adapts *engine.Engine to cronjob.EngineRunner.
+// The engine creates the child session internally and does not hand its id
+// back, so the run row records an empty session id.
+type cronjobEngineAdapter struct {
+	eng *engine.Engine
+}
+
+func (a *cronjobEngineAdapter) RunSubAgentWithConfig(
+	ctx context.Context,
+	prompt, agentConfigJSON, parentSessionID, directory, modelID, providerID, description, toolCallID string,
+) (string, string, error) {
+	result, err := a.eng.RunSubAgentWithConfig(
+		ctx, prompt, agentConfigJSON, parentSessionID, directory, modelID, providerID, description, toolCallID,
+	)
+	return result, "", err
+}
+
+func (a *cronjobEngineAdapter) IsActive() bool {
+	return a.eng.IsActive()
 }

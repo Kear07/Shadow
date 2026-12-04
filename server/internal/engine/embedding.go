@@ -41,7 +41,7 @@ const (
 )
 
 // EmbeddingService generates and manages vector embeddings for semantic search.
-// Tries providers in priority order: Copilot → OpenAI → Ollama → disabled.
+// Tries providers in priority order: OpenAI → Ollama → disabled.
 // Falls back gracefully when no provider is available.
 type EmbeddingService struct {
 	mu       sync.RWMutex
@@ -75,28 +75,17 @@ func (s *EmbeddingService) BindProviders(reg *provider.Registry) {
 }
 
 // resolveBackend determines which embedding backend to use.
-// Priority: Copilot → OpenAI → Ollama → none.
+// Priority: OpenAI → Ollama → none.
 // Must be called with s.mu held.
 func (s *EmbeddingService) resolveBackend() {
-	// 1. Copilot: uses OpenAI-compatible /embeddings endpoint
-	if s.registry != nil {
-		if prov, ok := s.registry.Get("github-copilot"); ok {
-			if cp, ok := prov.(*provider.GitHubCopilotProvider); ok && cp.Token() != "" {
-				s.backend = backendCopilot
-				slog.Info("embedding: using GitHub Copilot backend")
-				return
-			}
-		}
-	}
-
-	// 2. OpenAI: direct API key
+	// 1. OpenAI: direct API key
 	if s.openaiKey != "" {
 		s.backend = backendOpenAI
 		slog.Info("embedding: using OpenAI backend")
 		return
 	}
 
-	// 3. Ollama: local, no key needed — probe if running
+	// 2. Ollama: local, no key needed — probe if running
 	if s.registry != nil {
 		if _, ok := s.registry.Get("ollama"); ok {
 			s.backend = backendOllama
