@@ -10,6 +10,7 @@ import { useSkillsStore, type Skill } from "@/store/skillsStore";
 import { getActiveBridge } from "@/store/providerStore";
 import { rebuildSessionsMap } from "@/store/chat/types";
 import { ContextIndicator } from "../ContextIndicator";
+import { formatTokenCount, formatTokenCountExact } from "@/lib/format-tokens";
 import { QuotaIndicator } from "../QuotaIndicator";
 import {
   FolderOpen,
@@ -22,6 +23,7 @@ import {
   BookOpen,
   Download,
   X,
+  Coins,
 } from "lucide-react";
 import type { CustomAgent } from "@shadow/shared";
 
@@ -405,6 +407,91 @@ function WorkspaceInfo() {
  * Info do workspace (diretório, branch, worktree) fica dentro do popover de capacidades.
  * O ChatHeader global (logo, busca, novo, plugins, configurações) NÃO é afetado.
  */
+/**
+ * ConversationTokensPill — total de tokens da conversa carregada.
+ *
+ * Soma o campo `tokens` de cada mensagem já carregada no store. A paginação
+ * traz 15 mensagens por vez, então o total cresce conforme o usuário rola
+ * para cima: quando ainda há páginas antigas, o rótulo avisa que é parcial.
+ */
+function ConversationTokensPill() {
+  const messages = useChatStore((s) => s.messages);
+  const hasMoreMessages = useChatStore((s) => s.hasMoreMessages);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+
+  const totals = useMemo(() => {
+    let input = 0;
+    let output = 0;
+    let total = 0;
+    let counted = 0;
+    for (const message of messages ?? []) {
+      const tokens = message.tokens;
+      if (!tokens) continue;
+      input += tokens.input ?? 0;
+      output += tokens.output ?? 0;
+      total += tokens.total || (tokens.input ?? 0) + (tokens.output ?? 0);
+      counted += 1;
+    }
+    return { input, output, total, counted };
+  }, [messages]);
+
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: MouseEvent) => {
+      if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("mousedown", onDown);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  if (totals.counted === 0) return null;
+
+  const partial = hasMoreMessages ? " · há mensagens antigas por carregar" : "";
+  const detail = `Entrada: ${formatTokenCountExact(totals.input)} · Saída: ${formatTokenCountExact(totals.output)} · Total: ${formatTokenCountExact(totals.total)} tokens${partial}`;
+
+  return (
+    <div className="relative" ref={ref}>
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex h-6 items-center gap-1 rounded px-1.5 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+        title={detail}
+        aria-label="Tokens da conversa"
+        data-testid="conversation-tokens-pill"
+      >
+        <Coins className="h-3 w-3 shrink-0" />
+        <span className="tabular-nums font-medium">{formatTokenCount(totals.total)}</span>
+        <span className="text-muted-foreground/60">tokens</span>
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-50 mt-1.5 w-64 rounded-lg border border-border bg-popover p-3 shadow-lg">
+          <SectionHeader>Tokens da conversa</SectionHeader>
+          <div className="mt-2 flex items-center gap-1 text-xs text-muted-foreground">
+            <span className="tabular-nums">{formatTokenCount(totals.input)} entry</span>
+            <span className="text-muted-foreground/20">|</span>
+            <span className="tabular-nums">{formatTokenCount(totals.output)} exit</span>
+            <span className="text-muted-foreground/20">|</span>
+            <span className="tabular-nums">total {formatTokenCount(totals.total)}</span>
+          </div>
+          <p className="mt-2 text-[11px] leading-snug text-muted-foreground/60">
+            {totals.counted} {totals.counted === 1 ? "mensagem carregada" : "mensagens carregadas"}
+            {partial}
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export const ChannelHeader = memo(function ChannelHeader({
   agent,
   avatarUrl,
@@ -449,6 +536,7 @@ export const ChannelHeader = memo(function ChannelHeader({
         <span className="w-px h-4 bg-border" />
 
         <ContextIndicator />
+        <ConversationTokensPill />
         <QuotaIndicator />
 
         {onOpenExport && sessionTitle && (
