@@ -77,7 +77,7 @@ describe("MessageMetadata — tokens", () => {
         tokens: { input: 1500, output: 500, reasoning: 0, total: 2000 },
       },
     });
-    expect(screen.getByText(/1,5 mil de entrada/)).toBeInTheDocument();
+    expect(screen.getByText(/1,5 mil entry/)).toBeInTheDocument();
     expect(screen.getByText(/500/)).toBeInTheDocument();
   });
 
@@ -103,8 +103,8 @@ describe("MessageMetadata — tokens", () => {
         },
       },
     });
-    expect(screen.getByText(/5 mil de entrada/)).toBeInTheDocument();
-    expect(screen.getByText(/1 mil de saída/)).toBeInTheDocument();
+    expect(screen.getByText(/5 mil entry/)).toBeInTheDocument();
+    expect(screen.getByText(/1 mil exit/)).toBeInTheDocument();
   });
 
   it("não exibe tokens quando total é 0", () => {
@@ -211,7 +211,7 @@ describe("MessageMetadata — diretório de trabalho", () => {
 describe("MessageMetadata — múltiplos itens", () => {
   beforeEach(() => mockShowMetadata.mockReturnValue(true));
 
-  it("renderiza separadores · entre itens", () => {
+  it("renderiza separadores | entre itens", () => {
     const { container } = renderMeta({
       metadata: {
         modelId: "gpt-4o",
