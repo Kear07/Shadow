@@ -1,12 +1,12 @@
 # Shadow - entrypoint interno (Windows). O usuario entra pelo install.cmd.
-# ────────────────────────────────────────
+# ----------------------------------------
 # Compila o launcher nativo se ele nao existe, depois roda no Windows Terminal
 # (cai no cmd.exe se o Windows Terminal nao estiver instalado).
 #
 # Uso:
-#   .\start.ps1            → modo normal
-#   .\start.ps1 -Rebuild   → força rebuild do launcher
-#   .\start.ps1 -NoTerminal → roda direto na janela atual
+#   .\start.ps1            -> modo normal
+#   .\start.ps1 -Rebuild   -> forca rebuild do launcher
+#   .\start.ps1 -NoTerminal -> roda direto na janela atual
 
 [CmdletBinding()]
 param(
@@ -19,7 +19,7 @@ $Root = $PSScriptRoot
 $Launcher = Join-Path $Root 'shadow.exe'
 $LauncherSrc = Join-Path $Root 'cmd\shadow-launcher'
 
-# ── Build do launcher se necessário ─────────────────────────────
+# -- Build do launcher se necessario -----------------------------
 $needsBuild = $Rebuild -or -not (Test-Path $Launcher)
 if (-not $needsBuild) {
     # Rebuild se o source foi modificado depois do binario
@@ -44,7 +44,7 @@ if ($needsBuild) {
     Write-Host "Launcher pronto." -ForegroundColor Green
 }
 
-# ── Execução ────────────────────────────────────────────────────
+# -- Execucao ----------------------------------------------------
 $wt = Get-Command wt.exe -ErrorAction SilentlyContinue
 
 if ($NoTerminal -or -not $wt) {
