@@ -20,6 +20,26 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      - name: Check PowerShell encoding
+        shell: pwsh
+        run: |
+          $files = @('start.ps1', 'scripts/install.ps1', 'scripts/install-shortcut.ps1')
+          $failed = $false
+          foreach ($f in $files) {
+            if (-not (Test-Path $f)) { continue }
+            $bytes = [System.IO.File]::ReadAllBytes((Resolve-Path $f).Path)
+            $hasBom = ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF)
+            $nonAscii = 0
+            foreach ($b in $bytes) { if ($b -gt 127) { $nonAscii++ } }
+            if ($nonAscii -gt 0 -and -not $hasBom) {
+              Write-Host "::error file=$f::$nonAscii bytes nao-ASCII sem BOM: o PowerShell 5.1 le .ps1 como ANSI e o parser quebra"
+              $failed = $true
+            } else {
+              Write-Host "OK  $f (BOM: $hasBom, nao-ASCII: $nonAscii)"
+            }
+          }
+          if ($failed) { exit 1 }
+
       - name: Parse PowerShell scripts
         shell: pwsh
         run: |
