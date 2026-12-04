@@ -240,7 +240,7 @@ export const MessageMetadata = memo(function MessageMetadata({
     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground/40 select-none">
       {items.map((item, i) => (
         <span key={`meta-${i}`} className="flex items-center gap-1.5">
-          {i > 0 && <span className={separatorClass}>·</span>}
+          {i > 0 && <span className={separatorClass}>|</span>}
           {item}
         </span>
       ))}
