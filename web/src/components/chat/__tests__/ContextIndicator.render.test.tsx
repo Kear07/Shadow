@@ -14,7 +14,7 @@
  * - Aviso de contexto grande (>= 75%)
  * - Aviso crítico (>= 90%)
  * - Botão de compactar no popover
- * - Formato de tokens (k para >= 1000)
+ * - Formato de tokens em português (mil para >= 1000)
  */
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
@@ -65,7 +65,7 @@ describe("ContextIndicator — renderização básica", () => {
   it("deve exibir percentual de uso", () => {
     mockContextUsage = { usage: 0.42, estimatedTokens: 4200, contextLimit: 10000, messageCount: 15 };
     render(<ContextIndicator />);
-    expect(screen.getByText("42%")).toBeInTheDocument();
+    expect(screen.getByText("42% de contexto")).toBeInTheDocument();
   });
 
   it("deve exibir ícone Database", () => {
@@ -109,21 +109,21 @@ describe("ContextIndicator — cores por threshold", () => {
   it("deve aplicar text-warning no percentual quando >= 75%", () => {
     mockContextUsage = { usage: 0.78, estimatedTokens: 7800, contextLimit: 10000, messageCount: 22 };
     const { container } = render(<ContextIndicator />);
-    const pctSpan = screen.getByText("78%");
+    const pctSpan = screen.getByText("78% de contexto");
     expect(pctSpan.className).toContain("text-warning");
   });
 
   it("deve aplicar text-destructive no percentual quando >= 90%", () => {
     mockContextUsage = { usage: 0.92, estimatedTokens: 9200, contextLimit: 10000, messageCount: 28 };
     const { container } = render(<ContextIndicator />);
-    const pctSpan = screen.getByText("92%");
+    const pctSpan = screen.getByText("92% de contexto");
     expect(pctSpan.className).toContain("text-destructive");
   });
 
   it("NÃO deve aplicar text-warning/text-destructive quando < 75%", () => {
     mockContextUsage = { usage: 0.4, estimatedTokens: 4000, contextLimit: 10000, messageCount: 12 };
     render(<ContextIndicator />);
-    const pctSpan = screen.getByText("40%");
+    const pctSpan = screen.getByText("40% de contexto");
     expect(pctSpan.className).not.toContain("text-warning");
     expect(pctSpan.className).not.toContain("text-destructive");
   });
@@ -137,8 +137,8 @@ describe("ContextIndicator — tooltip", () => {
     render(<ContextIndicator />);
     const trigger = screen.getByTitle(/Contexto: 55% usado/);
     expect(trigger).toBeInTheDocument();
-    expect(trigger.getAttribute("title")).toContain("5.5k");
-    expect(trigger.getAttribute("title")).toContain("10.0k");
+    expect(trigger.getAttribute("title")).toContain("5,5 mil");
+    expect(trigger.getAttribute("title")).toContain("10 mil");
   });
 
   it("deve formatar tokens < 1000 sem 'k'", () => {
@@ -172,7 +172,7 @@ describe("ContextIndicator — popover", () => {
     fireEvent.click(screen.getByTitle(/Contexto:/));
 
     expect(screen.getByText("Tokens estimados")).toBeInTheDocument();
-    expect(screen.getByText("6.0k")).toBeInTheDocument();
+    expect(screen.getByText("6 mil")).toBeInTheDocument();
   });
 
   it("deve mostrar limite do modelo no popover", () => {
@@ -181,7 +181,7 @@ describe("ContextIndicator — popover", () => {
     fireEvent.click(screen.getByTitle(/Contexto:/));
 
     expect(screen.getByText("Limite do modelo")).toBeInTheDocument();
-    expect(screen.getByText("10.0k")).toBeInTheDocument();
+    expect(screen.getByText("10 mil")).toBeInTheDocument();
   });
 
   it("deve mostrar contagem de mensagens no popover", () => {
@@ -246,7 +246,7 @@ describe("ContextIndicator — arredondamento", () => {
   it("deve arredondar percentual para inteiro", () => {
     mockContextUsage = { usage: 0.333, estimatedTokens: 3333, contextLimit: 10000, messageCount: 10 };
     render(<ContextIndicator />);
-    expect(screen.getByText("33%")).toBeInTheDocument();
+    expect(screen.getByText("33% de contexto")).toBeInTheDocument();
   });
 
   it("deve limitar barra visual a 100%", () => {
