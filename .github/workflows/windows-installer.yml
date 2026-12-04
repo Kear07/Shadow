@@ -51,7 +51,6 @@ jobs:
           $failed = $false
           $expected = [ordered]@{
             'install.cmd'        = 'scripts\install.ps1'
-            'start.cmd'          = 'start.ps1'
             'scripts\launch.bat' = 'install.cmd'
           }
           foreach ($file in $expected.Keys) {
