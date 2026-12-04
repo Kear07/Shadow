@@ -651,6 +651,14 @@ func (e *Engine) buildMemoryContextForSession(sessionID string) string {
 	return block
 }
 
+const (
+	// memoryInjectionLimit is how many memories the store may return for injection.
+	memoryInjectionLimit = 20
+	// memoryInjectionCharBudget caps the rendered memory block so a long history
+	// cannot crowd out the rest of the system prompt.
+	memoryInjectionCharBudget = 4000
+)
+
 // buildMemoryContext fetches scored persistent memories and formats them as
 // a context block to be appended to the system prompt.
 func (e *Engine) buildMemoryContext() string {
@@ -665,11 +673,11 @@ func (e *Engine) buildMemoryContext() string {
 		}
 	}
 
-	memories, err := e.memoryStore.GetScoredMemories(contextTags, 50)
+	memories, err := e.memoryStore.GetScoredMemories(contextTags, memoryInjectionLimit)
 	if err != nil {
 		// Fallback to simple recent if scoring fails
 		slog.Warn("scored memories failed, falling back to recent", "err", err)
-		memories, err = e.memoryStore.GetRecentMemories(30)
+		memories, err = e.memoryStore.GetRecentMemories(memoryInjectionLimit)
 		if err != nil {
 			slog.Warn("failed to load memories for injection", "err", err)
 			return ""
@@ -677,6 +685,17 @@ func (e *Engine) buildMemoryContext() string {
 	}
 	if len(memories) == 0 {
 		return ""
+	}
+
+	// Cap the block by characters, keeping the store's relevance order, so a
+	// long history cannot crowd out the rest of the system prompt.
+	used := 0
+	for i, m := range memories {
+		used += len(m.Content) + 64 // content plus the "- (type) date [tags]: " prefix
+		if used > memoryInjectionCharBudget {
+			memories = memories[:i]
+			break
+		}
 	}
 
 	// Touch all injected memories to track usage

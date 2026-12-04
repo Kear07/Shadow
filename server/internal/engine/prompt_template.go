@@ -34,6 +34,7 @@ var removableTags = map[string]bool{
 	"coding_discipline":     true,
 	"tool_use":              true,
 	"long_running_tasks":    true,
+	"workflows":             true,
 	"self_correction":       true,
 	"security":              true,
 	"operational_safety":    true,
@@ -308,6 +309,12 @@ func (e *Engine) buildTemplateVars(sessionID, directory string, agent *resolvedA
 	// Available agents — strip wrapper and preamble.
 	agentsCtx := e.buildAvailableAgentsContext()
 	vars["agents_list"] = stripContentItems(agentsCtx, "available-agents")
+
+	// Code-work sections: injected only when the session is doing code work.
+	// Outside code mode every value is empty and renderTemplate drops the section.
+	for k, v := range codeModeVars(directory, agent) {
+		vars[k] = v
+	}
 
 	return vars
 }
