@@ -79,6 +79,21 @@ export function HeartbeatTab() {
 
   const heartbeatConfig = config?.heartbeat;
 
+  // ─── Estado otimista do toggle principal ───────────────────────
+  // O valor do servidor só chega depois do PATCH + loadFromDisk; sem isso
+  // o switch volta sozinho por alguns instantes a cada clique.
+  const serverEnabled = heartbeatConfig?.enabled ?? false;
+  const [optimisticEnabled, setOptimisticEnabled] = useState<boolean | null>(
+    null,
+  );
+  const isEnabled = optimisticEnabled ?? serverEnabled;
+
+  useEffect(() => {
+    if (optimisticEnabled !== null && serverEnabled === optimisticEnabled) {
+      setOptimisticEnabled(null);
+    }
+  }, [serverEnabled, optimisticEnabled]);
+
   // ─── Helper para patch de config ───────────────────────────────
 
   const patchHeartbeat = useCallback(
@@ -108,8 +123,15 @@ export function HeartbeatTab() {
     [heartbeatConfig, loadFromDisk],
   );
 
-  const isEnabled = heartbeatConfig?.enabled ?? false;
   const interval = heartbeatConfig?.interval ?? "4h";
+
+  const handleToggleEnabled = useCallback(() => {
+    const next = !isEnabled;
+    setOptimisticEnabled(next);
+    void patchHeartbeat({ enabled: next }).finally(() => {
+      setOptimisticEnabled(null);
+    });
+  }, [isEnabled, patchHeartbeat]);
 
   return (
     <SettingsPageLayout
@@ -131,7 +153,7 @@ export function HeartbeatTab() {
             description="O agente acorda periodicamente para verificar o checklist"
             icon={Activity}
             checked={isEnabled}
-            onChange={() => patchHeartbeat({ enabled: !isEnabled })}
+            onChange={handleToggleEnabled}
           />
 
           {/* Intervalo */}
@@ -460,20 +482,38 @@ function ActiveHoursSection({
   onPatch: (patch: HeartbeatPatch) => Promise<void>;
 }>) {
   const activeHours = config?.activeHours;
-  const hasActiveHours = !!activeHours;
+  const serverHasActiveHours = !!activeHours;
+
+  // Estado otimista: o switch responde no clique, sem esperar o PATCH + reload.
+  const [optimisticActiveHours, setOptimisticActiveHours] = useState<
+    boolean | null
+  >(null);
+  const hasActiveHours = optimisticActiveHours ?? serverHasActiveHours;
+
+  useEffect(() => {
+    if (
+      optimisticActiveHours !== null &&
+      serverHasActiveHours === optimisticActiveHours
+    ) {
+      setOptimisticActiveHours(null);
+    }
+  }, [serverHasActiveHours, optimisticActiveHours]);
 
   const toggleActiveHours = () => {
-    if (hasActiveHours) {
-      void onPatch({ activeHours: null });
-    } else {
-      void onPatch({
-        activeHours: {
-          start: "08:00",
-          end: "22:00",
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "America/Sao_Paulo",
-        },
-      });
-    }
+    const next = !hasActiveHours;
+    setOptimisticActiveHours(next);
+    const patch: HeartbeatPatch = next
+      ? {
+          activeHours: {
+            start: "08:00",
+            end: "22:00",
+            timezone:
+              Intl.DateTimeFormat().resolvedOptions().timeZone ||
+              "America/Sao_Paulo",
+          },
+        }
+      : { activeHours: null };
+    void onPatch(patch).finally(() => setOptimisticActiveHours(null));
   };
 
   return (
