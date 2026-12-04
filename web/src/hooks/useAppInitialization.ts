@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { getElectronAPI } from '@/store/settingsStore';
 import { onLogout } from '@/lib/settings-events';
 import { GHOST_URL } from '@/lib/ghost-url';
+import { SUPPORTED_PROVIDERS } from '@/lib/constants';
 
 // Estado do fluxo de inicialização:
 // null         = verificando (splash screen)
@@ -14,9 +15,14 @@ export type AppState = null | 'no-auth' | 'ready';
 // Status individual de cada serviço verificado na splash
 export type ServiceStatus = 'waiting' | 'checking' | 'ok' | 'error';
 
-/** Parse auth response data to check if any provider is authenticated */
+/**
+ * Parse auth response data to check if any provider is authenticated.
+ *
+ * Usa a lista de providers do produto (Ollama e OpenRouter Free) em vez de
+ * nomes fixos: Copilot e Anthropic sairam do produto e nunca autenticam.
+ */
 function isAnyProviderAuthenticated(data: Record<string, { authenticated?: boolean }>): boolean {
-  return data['github-copilot']?.authenticated === true || data['anthropic']?.authenticated === true;
+  return SUPPORTED_PROVIDERS.some((id) => data[id]?.authenticated === true);
 }
 
 /** Attempt a single server auth check. Returns null if should retry. */
@@ -26,7 +32,7 @@ async function attemptServerAuth(
   setAuthStatus: (s: ServiceStatus) => void,
 ): Promise<{ authenticated: boolean; reachable: boolean } | null> {
   const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 5000);
+  const timeout = setTimeout(() => controller.abort(), 15000);
   try {
     const res = await fetch(`${GHOST_URL}/provider/auth`, { signal: controller.signal });
     clearTimeout(timeout);

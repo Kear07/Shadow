@@ -37,8 +37,7 @@ export function SettingsRow(props: SettingsRowBaseProps): React.JSX.Element
 export function SettingsRow(
   props: SettingsRowBaseProps & Partial<SettingsRowToggleProps>,
 ) {
-  const { label, description, icon: Icon, className, children, checked, onChange, disabled } =
-    props
+  const { label, description, icon: Icon, className, children, checked, onChange, disabled } = props
   const hasToggle = checked !== undefined && onChange !== undefined
   const isInteractive = hasToggle && !!Icon
 
@@ -47,7 +46,10 @@ export function SettingsRow(
     ? {
         onClick: () => onChange(!checked),
         onKeyDown: (e: React.KeyboardEvent) => {
-          if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onChange(!checked) }
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault()
+            onChange(!checked)
+          }
         },
         tabIndex: 0,
         role: 'switch' as const,
@@ -79,7 +81,7 @@ export function SettingsRow(
         </div>
       </div>
       {hasToggle ? (
-        <div className="shrink-0">
+        <div className="shrink-0" onClick={(e) => e.stopPropagation()}>
           <Toggle checked={checked} onChange={onChange} disabled={disabled} />
         </div>
       ) : (

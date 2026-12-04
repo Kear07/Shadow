@@ -1,18 +1,16 @@
 'use client';
 
-import { useEffect } from 'react';
 import { installAuthFetch } from '@/lib/auth-fetch';
 
 /**
  * Instala o Bearer rotativo antes de qualquer chamada ao ghost-server.
  *
- * Fica no topo da arvore (layout) e nao renderiza nada: o trabalho e so
- * trocar o window.fetch uma vez, no primeiro efeito do cliente.
+ * Roda no topo do modulo, e nao num efeito: os efeitos dos filhos rodam antes
+ * do efeito do pai, e a primeira chamada (carregar a config) saia sem token e
+ * tomava 401. No servidor a instalacao e no-op, porque nao existe window.
  */
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  useEffect(() => {
-    installAuthFetch();
-  }, []);
+installAuthFetch();
 
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
