@@ -104,7 +104,7 @@ function buildCostItem(cost: number, providerId?: string): React.JSX.Element | n
 /** Item de modelo gratuito — "grátis" em vez de zero sem explicação */
 function buildFreeItem(): React.JSX.Element {
   return (
-    <span key="free" className={itemClass} title="Modelo gratuito: sem custo por token">
+    <span key="free" className={itemClass} title="Modelo gratuito:">
       <Coins className="h-2.5 w-2.5" />
       grátis
     </span>
@@ -129,10 +129,10 @@ function buildTokenItem(
 
   return (
     <span key="tokens" className={itemClass} title={detail}>
-      <span className="tabular-nums">{formatTokenCount(tokens.input)} de entrada</span>
-      <span className={separatorClass}>·</span>
-      <span className="tabular-nums">{formatTokenCount(tokens.output)} de saída</span>
-      <span className={separatorClass}>·</span>
+      <span className="tabular-nums">{formatTokenCount(tokens.input)} entry</span>
+      <span className={separatorClass}>|</span>
+      <span className="tabular-nums">{formatTokenCount(tokens.output)} exit</span>
+      <span className={separatorClass}>|</span>
       <span className="tabular-nums">total {formatTokenCount(total)}</span>
     </span>
   );
