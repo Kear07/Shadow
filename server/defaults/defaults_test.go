@@ -172,7 +172,7 @@ func TestMergeConfigDefaults(t *testing.T) {
 		{
 			name:     "empty object gets all defaults",
 			existing: map[string]any{},
-			wantKeys: []string{"provider", "model", "permission"},
+			wantKeys: []string{"agent", "permission", "mcp"},
 		},
 		{
 			name: "full config is untouched",
@@ -248,8 +248,30 @@ func TestMergeConfigDefaults_InvalidJSON(t *testing.T) {
 
 	// Should now be valid JSON with default content.
 	result := readJSON(t, dest)
-	if _, ok := result["provider"]; !ok {
-		t.Error("expected default provider key after replacing invalid JSON")
+	if _, ok := result["permission"]; !ok {
+		t.Error("expected default permission key after replacing invalid JSON")
+	}
+}
+
+// TestMergeConfigDefaults_NoPinnedProvider guards the defaults against pinning a
+// provider/model pair. The model is whatever the user has installed in Ollama or
+// the first free one on OpenRouter, so a fixed pair in the file would be a lie.
+func TestMergeConfigDefaults_NoPinnedProvider(t *testing.T) {
+	dir := t.TempDir()
+	dest := filepath.Join(dir, "opencode.json")
+
+	if err := os.WriteFile(dest, []byte(`{}`), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := mergeConfigDefaults(dest); err != nil {
+		t.Fatalf("mergeConfigDefaults() error = %v", err)
+	}
+
+	result := readJSON(t, dest)
+	for _, key := range []string{"provider", "model"} {
+		if _, ok := result[key]; ok {
+			t.Errorf("defaults must not pin %q", key)
+		}
 	}
 }
 
