@@ -309,3 +309,46 @@ describe("ChannelHeader — CapabilitiesPill", () => {
     expect(screen.getByText("Capacidades")).toBeTruthy();
   });
 });
+
+describe("ChannelHeader — ConversationTokensPill", () => {
+  const msg = (id: string, input: number, output: number) => ({
+    id,
+    role: "assistant",
+    content: "",
+    tokens: { input, output, reasoning: 0, total: input + output },
+  });
+
+  it("não renderiza a pill sem mensagens com tokens", () => {
+    render(<ChannelHeader {...defaultProps()} />);
+    expect(screen.queryByTestId("conversation-tokens-pill")).toBeNull();
+  });
+
+  it("soma os tokens das mensagens carregadas", () => {
+    chatState.messages = [msg("m1", 1000, 500), msg("m2", 2000, 1000)];
+    render(<ChannelHeader {...defaultProps()} />);
+    const pill = screen.getByTestId("conversation-tokens-pill");
+    expect(pill.textContent).toContain("4,5 mil");
+    expect(pill.textContent).toContain("tokens");
+  });
+
+  it("mostra a linha entry | exit | total no popover", () => {
+    chatState.messages = [msg("m1", 1000, 500), msg("m2", 2000, 1000)];
+    render(<ChannelHeader {...defaultProps()} />);
+    fireEvent.click(screen.getByTestId("conversation-tokens-pill"));
+
+    expect(screen.getByText("Tokens da conversa")).toBeTruthy();
+    expect(screen.getByText("3 mil entry")).toBeTruthy();
+    expect(screen.getByText("1,5 mil exit")).toBeTruthy();
+    expect(screen.getByText("total 4,5 mil")).toBeTruthy();
+    expect(screen.getByText("2 mensagens carregadas")).toBeTruthy();
+  });
+
+  it("avisa quando há mensagens antigas por carregar", () => {
+    chatState.messages = [msg("m1", 1000, 500)];
+    chatState.hasMoreMessages = true;
+    render(<ChannelHeader {...defaultProps()} />);
+    fireEvent.click(screen.getByTestId("conversation-tokens-pill"));
+
+    expect(screen.getByText(/há mensagens antigas por carregar/)).toBeTruthy();
+  });
+});
