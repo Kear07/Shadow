@@ -71,17 +71,17 @@ describe("MessageMetadata — modelo", () => {
 describe("MessageMetadata — tokens", () => {
   beforeEach(() => mockShowMetadata.mockReturnValue(true));
 
-  it("formata tokens em k quando >= 1000", () => {
+  it("formata tokens em milhar quando >= 1000", () => {
     renderMeta({
       metadata: {
         tokens: { input: 1500, output: 500, reasoning: 0, total: 2000 },
       },
     });
-    expect(screen.getByText(/1\.5k/)).toBeInTheDocument();
+    expect(screen.getByText(/1,5 mil de entrada/)).toBeInTheDocument();
     expect(screen.getByText(/500/)).toBeInTheDocument();
   });
 
-  it("exibe tokens < 1000 sem formatação k", () => {
+  it("exibe tokens < 1000 sem formatação de milhar", () => {
     renderMeta({
       metadata: {
         tokens: { input: 100, output: 200, reasoning: 0, total: 300 },
@@ -103,8 +103,8 @@ describe("MessageMetadata — tokens", () => {
         },
       },
     });
-    expect(screen.getByText(/5\.0k/)).toBeInTheDocument();
-    expect(screen.getByText(/1\.0k/)).toBeInTheDocument();
+    expect(screen.getByText(/5 mil de entrada/)).toBeInTheDocument();
+    expect(screen.getByText(/1 mil de saída/)).toBeInTheDocument();
   });
 
   it("não exibe tokens quando total é 0", () => {
