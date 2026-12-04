@@ -18,7 +18,7 @@ irm https://raw.githubusercontent.com/Kear07/Shadow/main/scripts/install.ps1 | i
 
 Same installer without downloading the ZIP first.
 
-The first run builds the native launcher (Go), installs `web/` deps, starts both servers, and opens your browser at http://localhost:3001. After that, open Shadow from the Desktop shortcut, which points to `install.cmd`. `start.ps1` and `start.cmd` still exist, but only as internals the installer calls: do not use them directly.
+The first run builds the native launcher (Go), installs `web/` deps, starts both servers, and opens your browser at http://localhost:3001. After that, open Shadow from the Desktop shortcut, which points to `install.cmd`. `start.ps1` still exists, but only as an internal the installer calls: do not use it directly.
 
 ### macOS / Linux
 
@@ -79,8 +79,7 @@ shadow/
 │   └── install-shortcut.ps1    Creates Desktop shortcut on Windows
 ├── install.cmd                    Windows: the only entry point (double-click)
 ├── .github/workflows/ci.yml    Go tests · Web lint + test + build · launcher (3 OS)
-├── start.ps1                      Windows internal (builds + runs the launcher)
-└── start.cmd                      Windows internal (wrapper around start.ps1)
+└── start.ps1                      Windows internal (builds + runs the launcher)
 ```
 
 **Frontend** — Chat interface with streaming markdown (Streamdown), plugin sidebar, customizable agents, 10 color themes (dark/light variants).
