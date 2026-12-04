@@ -4,6 +4,7 @@ import React, { memo, useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { FolderOpen, GitBranch, GitFork, Cpu, Clock, Coins, Zap, Activity } from "lucide-react";
 import { useSettingsStore } from "@/store/settingsStore";
+import { formatTokenCount, formatTokenCountExact } from "@/lib/format-tokens";
 
 interface MessageMetadataProps {
   messageId?: string;
@@ -29,12 +30,6 @@ interface MessageMetadataProps {
 function shortModelName(modelId: string): string {
   const name = modelId.includes("/") ? modelId.split("/").pop()! : modelId;
   return name.replace(/-\d{8}$/, "");
-}
-
-/** Formata contagem de tokens: 1234 → "1.2k", 12345 → "12.3k" */
-function formatTokens(n: number): string {
-  if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-  return String(n);
 }
 
 /** Formata duração: 1234 → "1.2s", 234 → "234ms" */
@@ -77,6 +72,12 @@ function worktreeHint(dir: string): string | null {
 const itemClass = "flex items-center gap-0.5 shrink-0";
 const separatorClass = "text-muted-foreground/20";
 
+/** Modelo sem custo por token: ":free" no id ou provider OpenRouter Free */
+function isFreeModel(modelId?: string, providerId?: string): boolean {
+  if (providerId === "openrouter_free") return true;
+  return !!modelId && modelId.endsWith(":free");
+}
+
 /** Build a cost/multiplier metadata item based on provider type */
 function buildCostItem(cost: number, providerId?: string): React.JSX.Element | null {
   if (providerId === "copilot-sdk") {
@@ -89,6 +90,7 @@ function buildCostItem(cost: number, providerId?: string): React.JSX.Element | n
       </span>
     );
   }
+
   const formatted = formatCost(cost);
   if (!formatted) return null;
   return (
@@ -99,21 +101,39 @@ function buildCostItem(cost: number, providerId?: string): React.JSX.Element | n
   );
 }
 
-/** Build token metadata item */
-function buildTokenItem(tokens: NonNullable<MessageMetadataProps['metadata']['tokens']>): React.JSX.Element {
+/** Item de modelo gratuito — "grátis" em vez de zero sem explicação */
+function buildFreeItem(): React.JSX.Element {
+  return (
+    <span key="free" className={itemClass} title="Modelo gratuito: sem custo por token">
+      <Coins className="h-2.5 w-2.5" />
+      grátis
+    </span>
+  );
+}
+
+/** Build token metadata item — rótulos em português, com o total da mensagem */
+function buildTokenItem(
+  tokens: NonNullable<MessageMetadataProps["metadata"]["tokens"]>,
+): React.JSX.Element {
+  const total = tokens.total || tokens.input + tokens.output;
   const detail = [
-    `entrada: ${tokens.input.toLocaleString()}`,
-    `saída: ${tokens.output.toLocaleString()}`,
-    tokens.reasoning ? `raciocínio: ${tokens.reasoning.toLocaleString()}` : "",
-    tokens.cache?.read ? `leitura de cache: ${tokens.cache.read.toLocaleString()}` : "",
-    tokens.cache?.write ? `escrita de cache: ${tokens.cache.write.toLocaleString()}` : "",
+    `Entrada: ${formatTokenCountExact(tokens.input)} tokens`,
+    `Saída: ${formatTokenCountExact(tokens.output)} tokens`,
+    tokens.reasoning ? `Raciocínio: ${formatTokenCountExact(tokens.reasoning)} tokens` : "",
+    tokens.cache?.read ? `Leitura de cache: ${formatTokenCountExact(tokens.cache.read)} tokens` : "",
+    tokens.cache?.write ? `Escrita de cache: ${formatTokenCountExact(tokens.cache.write)} tokens` : "",
+    `Total: ${formatTokenCountExact(total)} tokens`,
   ]
     .filter(Boolean)
-    .join(", ");
+    .join(" · ");
+
   return (
     <span key="tokens" className={itemClass} title={detail}>
-      <span className="tabular-nums">↑{formatTokens(tokens.input)}</span>
-      <span className="tabular-nums">↓{formatTokens(tokens.output)}</span>
+      <span className="tabular-nums">{formatTokenCount(tokens.input)} de entrada</span>
+      <span className={separatorClass}>·</span>
+      <span className="tabular-nums">{formatTokenCount(tokens.output)} de saída</span>
+      <span className={separatorClass}>·</span>
+      <span className="tabular-nums">total {formatTokenCount(total)}</span>
     </span>
   );
 }
@@ -122,6 +142,7 @@ function buildTokenItem(tokens: NonNullable<MessageMetadataProps['metadata']['to
 function buildDirectoryItem(dir: string): React.JSX.Element {
   const isWt = isWorktreePath(dir);
   const hint = isWt ? worktreeHint(dir) : null;
+
   return (
     <span key="dir" className={cn(itemClass, isWt && "text-warning/60")} title={dir}>
       <FolderOpen className="h-2.5 w-2.5" />
@@ -143,7 +164,10 @@ function buildDirectoryItem(dir: string): React.JSX.Element {
  * Visibility is controlled by the global `showMetadata` setting.
  * Renders inline below the assistant bubble when enabled.
  */
-export const MessageMetadata = memo(function MessageMetadata({ messageId, metadata }: MessageMetadataProps) {
+export const MessageMetadata = memo(function MessageMetadata({
+  messageId,
+  metadata,
+}: MessageMetadataProps) {
   const showMetadata = useSettingsStore((s) => s.showMetadata);
 
   const items = useMemo(() => {
@@ -159,7 +183,7 @@ export const MessageMetadata = memo(function MessageMetadata({ messageId, metada
       );
     }
 
-    // Tokens (entrada, saída, raciocínio, cache)
+    // Tokens (entrada, saída, raciocínio, cache) + total da mensagem
     if (metadata.tokens?.total) {
       parts.push(buildTokenItem(metadata.tokens));
     }
@@ -194,10 +218,12 @@ export const MessageMetadata = memo(function MessageMetadata({ messageId, metada
       );
     }
 
-    // Custo / multiplicador de billing
+    // Custo / multiplicador de billing — ou "grátis" quando o modelo não cobra
     if (metadata.cost) {
       const costItem = buildCostItem(metadata.cost, metadata.providerId);
       if (costItem) parts.push(costItem);
+    } else if (isFreeModel(metadata.modelId, metadata.providerId)) {
+      parts.push(buildFreeItem());
     }
 
     // Diretório de trabalho
