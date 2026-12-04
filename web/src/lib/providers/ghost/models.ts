@@ -250,7 +250,7 @@ export class WolfModelRegistry implements ModelRegistry {
 
   private async fetchAuth(): Promise<string[]> {
     try {
-      const res = await fetch('/provider/auth');
+      const res = await fetch(`${GHOST_URL}/provider/auth`);
       if (!res.ok) return [];
       const data: Record<string, { authenticated?: boolean }> = await res.json();
       const ids = Object.entries(data)
@@ -265,7 +265,7 @@ export class WolfModelRegistry implements ModelRegistry {
 
   private async fetchModels(): Promise<void> {
     try {
-      const res = await fetch('/config/providers');
+      const res = await fetch(`${GHOST_URL}/config/providers`);
       if (!res.ok) return;
       const data: ProvidersResponse = await res.json();
       const models = convertProvidersToModels(data);

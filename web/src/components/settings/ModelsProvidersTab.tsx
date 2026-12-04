@@ -14,7 +14,6 @@ import {
   Button,
   ConnectionBadge,
   Divider,
-  EmptyState,
   ErrorBanner,
   IconButton,
   Input,
@@ -634,6 +633,7 @@ export function ModelsProvidersTab() {
                   <p className="text-xs text-foreground font-medium">Nenhum modelo disponível</p>
                   <p className="text-xs text-muted-foreground">
                     O Ollama só lista modelos quando está rodando em localhost:11434 com pelo menos um modelo baixado.
+                    O OpenRouter Free lista os modelos gratuitos quando a chave está configurada.
                   </p>
                   <Button
                     variant="outline"
@@ -730,13 +730,6 @@ export function ModelsProvidersTab() {
               );
             })}
 
-            {models.length === 0 && (
-              <EmptyState
-                icon={Cpu}
-                title="Nenhum modelo disponível."
-                description="Configure um provider acima para ver os modelos."
-              />
-            )}
           </div>
         )}
       </div>

@@ -183,7 +183,7 @@ function PermissionsSection({
             <div
               key={key}
               className={cn(
-                'flex items-center justify-between px-2.5 py-1.5 rounded-md border group',
+                'flex flex-wrap items-center justify-between gap-x-2 gap-y-1 px-2.5 py-1.5 rounded-md border group',
                 isWildcard
                   ? 'bg-primary/5 border-primary/20'
                   : 'bg-muted/10 border-border/50',
@@ -201,7 +201,7 @@ function PermissionsSection({
                 </span>
               </div>
 
-              <div className="flex items-center gap-1.5 shrink-0">
+              <div className="flex items-center gap-1.5 shrink-0 ml-auto">
                 {PERMISSION_VALUES.map((pv) => {
                   const meta = PERMISSION_VALUE_META[pv];
                   const Icon = meta.icon;
