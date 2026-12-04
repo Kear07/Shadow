@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { useChatStore } from "@/store/chatStore";
 import { Database, Minimize2, Check, X } from "lucide-react";
 import { Button, TextDivider } from "@/design-system";
+import { formatTokenCount } from "@/lib/format-tokens";
 
 /**
  * ContextIndicator — barrinha compacta de uso de contexto.
@@ -97,11 +98,6 @@ export function ContextIndicator() {
 
   const color = getColor();
 
-  const formatTokens = (n: number) => {
-    if (n >= 1000) return `${(n / 1000).toFixed(1)}k`;
-    return String(n);
-  };
-
   const handleCompact = async () => {
     if (!activeSessionId || compacting) return;
     setCompacting(true);
@@ -172,26 +168,26 @@ export function ContextIndicator() {
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Conversa</span>
                   <span className="tabular-nums font-medium text-foreground">
-                    {formatTokens(contextUsage.breakdown.conversation)}
+                    {formatTokenCount(contextUsage.breakdown.conversation)}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>System prompt</span>
                   <span className="tabular-nums font-medium text-foreground">
-                    {formatTokens(contextUsage.breakdown.system)}
+                    {formatTokenCount(contextUsage.breakdown.system)}
                   </span>
                 </div>
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Definições de tools</span>
                   <span className="tabular-nums font-medium text-foreground">
-                    {formatTokens(contextUsage.breakdown.toolDefs)}
+                    {formatTokenCount(contextUsage.breakdown.toolDefs)}
                   </span>
                 </div>
                 <TextDivider className="my-1" />
                 <div className="flex justify-between text-xs text-muted-foreground">
                   <span>Total</span>
                   <span className="tabular-nums font-medium text-foreground">
-                    {formatTokens(tokens)}
+                    {formatTokenCount(tokens)}
                   </span>
                 </div>
               </>
@@ -199,14 +195,14 @@ export function ContextIndicator() {
               <div className="flex justify-between text-xs text-muted-foreground">
                 <span>Tokens estimados</span>
                 <span className="tabular-nums font-medium text-foreground">
-                  {formatTokens(tokens)}
+                  {formatTokenCount(tokens)}
                 </span>
               </div>
             )}
             <div className="flex justify-between text-xs text-muted-foreground">
               <span>Limite do modelo</span>
               <span className="tabular-nums font-medium text-foreground">
-                {formatTokens(limit)}
+                {formatTokenCount(limit)}
               </span>
             </div>
             <div className="flex justify-between text-xs text-muted-foreground">
@@ -279,7 +275,7 @@ export function ContextIndicator() {
           "rounded-sm px-1 py-0.5",
           open && "text-foreground bg-muted/50",
         )}
-        title={`Contexto: ${pct}% usado (${formatTokens(tokens)} / ${formatTokens(limit)} tokens)`}
+        title={`Contexto: ${pct}% usado (${formatTokenCount(tokens)} / ${formatTokenCount(limit)} tokens)`}
       >
         <Database className="h-3 w-3 shrink-0" />
         {/* Mini progress bar */}
@@ -290,7 +286,7 @@ export function ContextIndicator() {
           />
         </div>
         <span className={cn("tabular-nums font-medium", pct >= 75 && color.text)}>
-          {pct}%
+          {pct}% de contexto
         </span>
       </Button>
 
